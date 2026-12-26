@@ -10,6 +10,7 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>micromouse_control</exec_depend>
   <exec_depend>micromouse_core</exec_depend>
   <exec_depend>micromouse_description</exec_depend>
   <exec_depend>micromouse_gazebo</exec_depend>
@@ -24,6 +25,7 @@
   <test_depend>ament_flake8</test_depend>
   <test_depend>geometry_msgs</test_depend>
   <test_depend>launch_testing</test_depend>
+  <test_depend>micromouse_msgs</test_depend>
   <test_depend>nav_msgs</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>rclpy</test_depend>
