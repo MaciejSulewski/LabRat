@@ -339,7 +339,8 @@ def test_a_contradiction_is_warned_about(world):
     assert '(1, 0)' in fake.logged(30)[0] and ' W ' in fake.logged(30)[0]
 
 
-def test_the_time_limit_ends_the_run_during_a_move(world):
+@pytest.mark.parametrize('success', [True, False])
+def test_the_time_limit_ends_the_run_during_a_move(world, success):
     fake = world.start(time_limit=5.0)
     fake.send_walls()
     world.next_goal(1)
@@ -348,14 +349,19 @@ def test_the_time_limit_ends_the_run_during_a_move(world):
     world.advance(1.0)
     assert fake.phase() == 'TIMEOUT'
     messages = len(fake.known)
-    world.move()
+    # The result comes late, good or failed.
+    fake.drive()
+    fake.send_walls()
+    fake.finish(success)
     world.advance(5.0)
     assert len(fake.goals) == 1 and len(fake.known) == messages
     assert not fake.logged(40)
 
 
-def test_the_time_limit_ends_the_run_before_the_goal_is_accepted(world):
+@pytest.mark.parametrize('reject', [False, True])
+def test_the_time_limit_ends_the_run_before_the_goal_is_answered(world, reject):
     fake = world.start(time_limit=5.0)
+    fake.reject = reject
     fake.send_walls()
     navigating = world.executors[1]
     end = time.monotonic() + 5
@@ -367,10 +373,12 @@ def test_the_time_limit_ends_the_run_before_the_goal_is_accepted(world):
     while world.node.state != navigator.OVER:
         assert time.monotonic() < end
         navigating.spin_once(timeout_sec=0.05)
-    world.next_goal(1)
-    world.move()
+    world.spin_until(lambda: fake.goals)
     world.spin_for()
-    assert fake.phase() == 'TIMEOUT'
+    if not reject:
+        world.move()
+        world.spin_for()
+    assert [message.phase for message in fake.known] == ['SEARCH', 'TIMEOUT']
     assert len(fake.goals) == 1 and not fake.logged(40)
 
 
@@ -416,6 +424,11 @@ def test_ctrl_c_ends_without_a_traceback():
             while not fake.goals:
                 assert time.monotonic() < end and process.poll() is None
                 executor.spin_once(timeout_sec=0.05)
+            # Answer the goal and give the node time to take the answer and go idle: a
+            # signal that lands while rclpy takes it ends in a traceback from inside rclpy.
+            for _ in range(10):
+                executor.spin_once(timeout_sec=0.05)
+            time.sleep(0.3)
             process.send_signal(signal.SIGINT)
             errors = process.communicate(timeout=10)[1]
         finally:
