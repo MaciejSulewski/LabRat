@@ -265,12 +265,24 @@ def test_a_sensor_lost_on_the_way_stops_the_mouse(mouse, topic):
     assert mouse.speeds[-1] == (0.0, 0.0)
 
 
+def test_a_goal_given_while_a_sensor_is_silent_never_moves(mouse):
+    assert mouse.spin_until(lambda: mouse.walls, 5)
+    mouse.silent = {'/imu'}
+    assert mouse.spin_until(lambda: mouse.errors, 7)
+    before = len(mouse.speeds)
+    assert mouse.finish(mouse.start_move(Heading.S, 0)) == (False, 0, 0)
+    assert set(mouse.speeds[before:]) == {(0.0, 0.0)}
+
+
 def test_bad_goals_do_not_disturb_the_move(mouse):
     move = mouse.start_move(Heading.N, 1)
     assert not mouse.send_goal(Heading.S, 1).accepted
     assert not move.done()
     assert mouse.finish(move) == (True, 0, 1)
     assert not mouse.send_goal(4, 0).accepted
+    # From (0, 1) these end at y -1 and y 256, which no message can carry.
+    assert not mouse.send_goal(Heading.S, 2).accepted
+    assert not mouse.send_goal(Heading.N, 255).accepted
     assert mouse.finish(mouse.start_move(Heading.N, 1)) == (True, 0, 2)
 
 

@@ -20,7 +20,7 @@ from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from rclpy.qos import DurabilityPolicy, QoSProfile
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import Imu, LaserScan
 from tf2_ros import TransformBroadcaster
@@ -41,6 +41,8 @@ SLOWEST = 0.02
 SIDE_YAW_LIMIT = 0.2
 # The furthest the mouse points away from the heading to get back to the line (rad).
 STEER_LIMIT = 0.3
+# The cells in the messages are uint8.
+LARGEST_CELL = 255
 # Real seconds without a message before a sensor counts as dead.
 SILENCE_LIMIT = 5.0
 
@@ -53,6 +55,11 @@ def seconds(stamp):
     return Time.from_msg(stamp).nanoseconds / 1e9
 
 
+def cell_after(start, heading, cells):
+    dx, dy = STEPS[heading]
+    return (start[0] + dx * cells, start[1] + dy * cells)
+
+
 class Drive:
     """One accepted goal and how far it has come."""
 
@@ -62,8 +69,7 @@ class Drive:
         self.done = done
         self.heading = Heading(goal.request.heading)
         self.cells = goal.request.cells
-        dx, dy = STEPS[self.heading]
-        self.target = (start[0] + dx * self.cells, start[1] + dy * self.cells)
+        self.target = cell_after(start, self.heading, self.cells)
         self.seen_cell = start
         self.turned = False
         self.total = None
@@ -107,7 +113,8 @@ class Motion(Node):
 
         self.speed_sender = self.create_publisher(Twist, '/cmd_vel', 10)
         self.walls_sender = self.create_publisher(Walls, '/walls', QoSProfile(
-            depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+            depth=1, reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.transform_sender = TransformBroadcaster(self)
         self.create_subscription(Imu, '/imu', self._on_imu, 10)
         self.create_subscription(Odometry, '/odom', self._on_odom, 10)
@@ -131,6 +138,10 @@ class Motion(Node):
             reason = f'heading {goal.heading} is not 0 to 3'
         elif self.move:
             reason = 'another move is running'
+        else:
+            target = cell_after(self._cell(), Heading(goal.heading), goal.cells)
+            if not all(0 <= place <= LARGEST_CELL for place in target):
+                reason = f'no message can carry the target cell {target}'
         if reason:
             self.get_logger().warning(f'goal rejected: {reason}')
             return GoalResponse.REJECT
@@ -175,7 +186,8 @@ class Motion(Node):
             if not self.start_walls_sent:
                 self._send_walls(scan, self.start_cell, self.start_heading)
                 self.start_walls_sent = True
-            if self._moving():
+            # On a silent sensor the pose is blind; _check_sensors fails the move.
+            if self._moving() and not self.silent:
                 self._control(scan)
         self._send_transform(scan.header.stamp)
 
