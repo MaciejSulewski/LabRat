@@ -1,6 +1,6 @@
 # LabRat, a micromouse simulator: design
 
-Status: draft, waiting for the owner's approval. Design calls made without the owner are marked **[call]**.
+Status: approved by the owner on 2026-12-26. Design calls made without the owner are marked **[call]**.
 
 ## Why
 
