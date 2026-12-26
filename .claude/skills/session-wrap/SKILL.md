@@ -16,5 +16,6 @@ description: Close a LabRat work session - ledger consistent with merged PRs, se
    - **Next:** the next `#agent` tasks in ledger order, and the `#me` tasks that block them.
    - **Blockers.**
 4. Add new tasks to the ledger with fresh T-ids and a "done when". If the session changed a workflow rule, update `CLAUDE.md` or the skill, not only the note.
-5. Run the ledger check, commit `docs: session note YYYY-MM-DD`, push, open the PR, wait for CI and merge it with a merge commit.
-6. Tell the user in a few lines, in Polish: what merged, what is next, and which `#me` tasks wait on them.
+5. Fill the ledger's "Now" with what comes next: move open tasks up from "Next", in ledger order, until "Now" holds 3 or no unblocked task is left. Skip `#blocked` tasks; a task that needs another open task may only stand below it.
+6. Run the ledger check, commit `docs: session note YYYY-MM-DD`, push, open the PR, wait for CI and merge it with a merge commit.
+7. Tell the user in a few lines, in Polish: what merged, what is next, and which `#me` tasks wait on them.
