@@ -51,6 +51,10 @@ BLOCKED = [
     'gh api -X PATCH repos/o/r -f visibility=private',
     'sleep 540; echo waited',
     'sleep 1m',
+    'git push \\\n  --force origin feat/x',
+    'gh pr merge 5 --merge \\\n  --delete-branch',
+    "git add a.py  # don't add b\ngit push origin main",
+    'echo hi & git push origin main',
 ]
 ALLOWED = [
     'git push -u origin feat/t-107-verify-ledger-check',
@@ -71,6 +75,8 @@ ALLOWED = [
     'sleep 5',
     'gh pr checks 60 --watch --interval 30',
     'gh api repos/o/r/pulls/60',
+    'pytest &> out.log',
+    'gh api repos/o/r/issues/1/comments -f body="never use -X DELETE here"',
     # Mentions in messages and bodies are not commands.
     'git commit -m "docs: never git push origin main by hand"',
     'git log -S "git reset --hard"',
@@ -93,6 +99,12 @@ def test_everyday_commands_and_mentions_pass(command):
     'git push', 'git push -u origin HEAD', 'git push origin @'])
 def test_bare_push_is_blocked_on_main(command):
     assert 'current branch' in check(command, lambda d=None: 'main')
+
+
+def test_home_directory_is_expanded():
+    seen = []
+    check('git -C ~/x push', lambda d=None: seen.append(d) or 'main')
+    assert seen == [str(Path.home() / 'x')]
 
 
 def test_named_branch_push_is_allowed_on_main():

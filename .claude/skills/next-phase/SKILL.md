@@ -26,7 +26,7 @@ The loop every build session runs. The rules are in `CLAUDE.md`; this file is th
    - Critical or Important findings: one fix round, then a scoped re-review. Still open after that: stop and ask the user.
    - Minor findings: record them for the session note; do not fix unless trivial.
    - Check the trailer and staged files in the subagent's commits.
-5. **Gates, yourself:** `scripts/verify.py` on the branch head. Quote its rows.
+5. **Gates, yourself:** `source /opt/ros/lyrical/setup.bash && python3 scripts/verify.py` on the branch head. Quote its rows.
 6. **PR:** push the branch, `gh pr create --body-file <file>` (what, why, links to spec and plan, the attribution footer). Post the review result with `gh pr comment <N> --body-file <file>`: each round, findings fixed, minors deferred.
 7. **Ledger tick on the branch, before merging:** `[x]`, `✅ YYYY-MM-DD`, `[PR #N](url)`, a short outcome, moved to Done; commit `docs: tick T-NNN`, push.
 8. **CI:** `gh pr checks <N> --watch --interval 30` in the background. If it prints "no checks reported", use `gh run watch <run-id> --exit-status`.

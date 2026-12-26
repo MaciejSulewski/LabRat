@@ -13,8 +13,8 @@ Rules:
 ## Now
 (max 3 open tasks)
 - [ ] T-001 Project setup: rules, agents, skills, guard hook, ledger, verify, CI. Done when: `verify` and CI pass #agent #phase/0
-- [ ] T-002 Write the design of v0.1. Done when: the owner has approved it and it is merged #agent #phase/0
-- [ ] T-003 Approve the design of v0.1 (T-002) #me #phase/0
+- [ ] T-002 Write the design of v0.1. Done when: it is merged, after T-003 #agent #phase/0
+- [ ] T-003 Approve the design of v0.1; ticked on the branch of T-002 #me #phase/0
 
 ## Next
 - [ ] T-004 Plan v0.1 from the approved design and add its tasks here. Needs T-003 #agent #phase/0

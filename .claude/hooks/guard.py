@@ -7,6 +7,7 @@ each command's own words, so a commit message that only mentions a command is
 not blocked. Ported from guard.ts in the owner's iso20022-edu project.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -14,11 +15,14 @@ import sys
 
 def segments(command):
     """Split on && || ; | and newlines outside quotes; unquote the words."""
+    command = command.replace('\\\n', ' ')  # line continuations
     out, words, word, quote = [], [], None, ''
     i = 0
     while i < len(command):
         c = command[i]
         following = command[i + 1:i + 2]
+        # 2>&1, <&3 and &> are redirections, not separators
+        redirect = c == '&' and (following == '>' or command[i - 1:i] in ('>', '<'))
         if quote:
             if c == quote:
                 quote = ''
@@ -27,7 +31,10 @@ def segments(command):
         elif c in '\'"':
             quote = c
             word = word or ''
-        elif c in '\n;|' or (c == '&' and following == '&'):
+        elif c == '#' and word is None:  # a comment, up to the end of the line
+            while command[i + 1:i + 2] not in ('', '\n'):
+                i += 1
+        elif c in '\n;|&' and not redirect:
             if word is not None:
                 words.append(word)
             if words:
@@ -40,7 +47,7 @@ def segments(command):
                 words.append(word)
             word = None
         else:
-            word = (word or '') + c  # a single & stays: 2>&1 and friends
+            word = (word or '') + c
         i += 1
     if word is not None:
         words.append(word)
@@ -88,7 +95,7 @@ def check_git(words, branch):
     i, directory = 1, None
     while i < len(words) and words[i].startswith('-'):
         if words[i] == '-C':
-            directory = words[i + 1] if i + 1 < len(words) else None
+            directory = os.path.expanduser((words[i + 1:i + 2] or [''])[0])
         i += 2 if words[i] in ('-C', '-c') else 1
     if i >= len(words):
         return None
@@ -126,10 +133,11 @@ def check_gh(words):
     if group == 'repo' and sub in ('edit', 'delete', 'rename', 'archive'):
         return 'changes repo settings'
     if group == 'api':
-        method = re.search(r'(?:^| )(?:-X|--method)[ =]?(DELETE|PATCH|PUT)\b',
-                           ' '.join(words[2:]), re.I)
-        if method:
-            return f'changes GitHub state ({method[1].upper()} via gh api)'
+        for word, following in zip(words, words[1:] + ['']):
+            flag = re.fullmatch(r'(?:-X|--method)=?(.*)', word)
+            method = flag and (flag[1] or following).upper()
+            if method in ('DELETE', 'PATCH', 'PUT'):
+                return f'changes GitHub state ({method} via gh api)'
     return None
 
 

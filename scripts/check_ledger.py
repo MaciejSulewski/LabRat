@@ -80,7 +80,7 @@ def main():
         out = subprocess.run(
             ['gh', 'pr', 'list', '--state', 'merged', '--limit', '500',
              '--json', 'number,headRefName'],
-            cwd=LEDGER.parent, check=True, capture_output=True, text=True)
+            cwd=LEDGER.parent, check=True, stdout=subprocess.PIPE, text=True)
         errors += check_merged(text, json.loads(out.stdout))
     for e in errors:
         print(f'FAIL {e}')
