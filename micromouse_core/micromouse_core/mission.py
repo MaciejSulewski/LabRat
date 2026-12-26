@@ -63,12 +63,23 @@ class Mission:
             return self._speed_move
         if self.phase not in RUNNING:
             return None
-        targets = self._goals if self.phase == Phase.SEARCH else {self._start}
-        heading = self._ask(self.known, self.cell, self.heading, targets)
+        heading = self._ask(self.known, self.cell, self.heading, self._targets())
         if heading is None:
             self.stop(Phase.NO_ROUTE)
             return None
         return Move(heading, 1, False)
+
+    def cell_values(self) -> dict[Cell, int]:
+        """Return the numbers the algorithm uses now, to show them; {} if it has none."""
+        cell_values = getattr(self._algorithm, 'cell_values', None)
+        if cell_values is None:
+            return {}
+        # speed_path starts with the speed run, so a run that ended in it keeps its numbers.
+        known = self.known.known_only() if self.speed_path else self.known
+        try:
+            return cell_values(known, set(self._targets()))
+        except Exception as error:
+            raise self._error(f'failed: {error!r}') from error
 
     def arrived(self, cell: Cell, heading: Heading):
         for side in Heading:
@@ -97,6 +108,9 @@ class Mission:
         """Change the phase, unless the run is already over."""
         if self.phase in RUNNING:
             self.phase = phase
+
+    def _targets(self):
+        return {self._start} if self.phase == Phase.RETURN else self._goals
 
     def _driven(self, cell):
         """Return the cells passed to get to cell: the whole planned straight, or cell alone."""
