@@ -34,7 +34,7 @@ Each task below is one ledger task, one branch and one PR. Commit after each ste
 
 ---
 
-### T-005: `micromouse_core` maze model, and the colcon gates
+### Task 5: T-005, `micromouse_core` maze model, and the colcon gates
 
 **Files:**
 - Create: `micromouse_core/{package.xml,setup.py,setup.cfg,resource/micromouse_core}`, `micromouse_core/micromouse_core/{__init__,maze}.py`, `micromouse_core/mazes/{tiny,simple,island}.txt`, `micromouse_core/test/test_maze.py`
@@ -70,7 +70,7 @@ def test_reads_cells_and_walls():
 - [ ] **Step 5: Gates.** `verify.py` first runs `build` (`colcon build`), then `colcon-test` (`colcon test --return-code-on-test-failure`) together with the existing gates; a failed build skips `colcon-test` and is reported as a failure. `colcon-test` also fails when an `ament_python` package with a `test/` folder has no `pytest.xml` from this run with at least one test. The colcon bases are in the workspace root when the repository's parent folder is `src`, otherwise in the repository (as in CI); `--base-paths` is the repository only. `lint` also covers every folder holding a `package.xml`. In CI: `rosdep update && rosdep install --from-paths . --ignore-src -y` replaces the package list where possible, `timeout-minutes: 30`.
 - [ ] **Step 6:** Show each new gate failing once: a syntax error in `setup.py` (build), a wrong assertion (colcon-test), `extras_require` removed (colcon-test, missing results). Restore, `verify: ok`.
 
-### T-007: Algorithms, mission and offline runner
+### Task 7: T-007, Algorithms, mission and offline runner
 
 **Files:**
 - Create: `micromouse_core/micromouse_core/{known_maze,mission,solve}.py`, `micromouse_core/micromouse_core/algorithms/{__init__,flood_fill,wall_follower}.py`, tests `test_known_maze.py`, `test_algorithms.py`, `test_mission.py`, `test_solve.py`
@@ -92,7 +92,7 @@ def test_reads_cells_and_walls():
 - [ ] **Step 4: Command line.** `solve --maze NAME --algorithm NAME` prints the maze in the file format with the path as `*`, then search moves, cells visited, path length. `--all` prints one row per maze and algorithm, "did not finish" for a `TIMEOUT`. Unknown names exit 2 and list the valid ones. Test both through `main(argv)` with `capsys`.
 - [ ] **Step 5:** Package tests pass; `ros2 run micromouse_core solve --all` shows 6 rows, only `island` with `wall_follower` "did not finish".
 
-### T-008: World, classic robot and launch
+### Task 8: T-008, World, classic robot and launch
 
 **Files:**
 - Create: `micromouse_description/` (`urdf/micromouse.urdf.xacro`, `config/classic.yaml`), `micromouse_gazebo/` (`micromouse_gazebo/world.py`, `config/bridge.yaml`, `test/test_world.py`), `micromouse_bringup/` (`launch/{gazebo,sim}.launch.py`, `micromouse_bringup/options.py`, `test/test_options.py`, `test/test_sim_smoke.py`)
@@ -114,7 +114,7 @@ def test_reads_cells_and_walls():
 - [ ] **Step 4: Smoke test** (`launch_testing`, `gazebo.launch.py`, `tiny`, no window): within 60 s `/scan` has 5 ranges with the side beams within 20 mm of `(cell_size - wall_thickness) / 2`; after about 0.3 m of driving forward, the distance on `/odom` divided by the distance on `/ground_truth`, each from its own first sample and at equal time stamps, shows the wheel error (above 1.01; shown failing with `wheel_radius_error` 0, and the bound adjusted if slip alone reaches it); after shutdown no process with the test's `GZ_PARTITION` in `/proc/*/environ` is left.
 - [ ] **Step 5:** Run with both windows; write the speed into the session note. If below 0.9, spend at most one hour on it (sensor rate, broadcaster rate, step), then leave it documented.
 
-### T-009: Messages and the `motion` node
+### Task 9: T-009, Messages and the `motion` node
 
 **Files:**
 - Create: `micromouse_msgs/` (`action/Move.action`, `msg/Walls.msg`), `micromouse_control/` (`micromouse_control/{sensing,motion}.py`, `test/{test_sensing,test_motion}.py`), `micromouse_bringup/test/test_driving.py`
@@ -133,7 +133,7 @@ def test_reads_cells_and_walls():
 - [ ] **Step 4:** Implement `motion.py`: control on each scan, action server in a reentrant callback group with a multi-threaded executor, no sleeping in callbacks.
 - [ ] **Step 5: In Gazebo**, `tiny`, headless: drive its flood fill route by hand-written `Move` goals; the true pose is within 15 mm and 5 degrees of the cell centre after each. Keep it as `test_driving.py` (`gazebo.launch.py` plus `motion`).
 
-### T-010: `navigator`, `referee`, RViz and the end-to-end test
+### Task 10: T-010, `navigator`, `referee`, RViz and the end-to-end test
 
 **Files:**
 - Create: `micromouse_msgs/msg/{KnownMaze,RunResult}.msg`, `micromouse_control/micromouse_control/{navigator,referee,markers}.py`, `micromouse_bringup/config/sim.rviz`, tests `test_navigator.py`, `test_referee.py`, `test_markers.py`, `micromouse_bringup/test/test_end_to_end.py`
@@ -153,7 +153,7 @@ def test_reads_cells_and_walls():
 - [ ] **Step 4:** Show it failing with `fast_speed` 0, restore. Run it 5 times in a row; all pass.
 - [ ] **Step 5:** `simple` with windows for both algorithms, `island` with `wall_follower` ends `TIMEOUT`.
 
-### T-011: The `half` robot
+### Task 11: T-011, The `half` robot
 
 **Files:** Create `micromouse_description/config/half.yaml`. Modify `sim.launch.py` only if a size turns out hard-coded; extend `test_world.py` and `test_driving.py` to both robots.
 
@@ -161,7 +161,7 @@ def test_reads_cells_and_walls():
 - [ ] **Step 2:** Add `half.yaml`: 0.09, 0.006, 0.025, 0.05, 0.04, and its own speeds and gains. Tolerance 8 mm and 5 degrees. If 2 ms is unstable, add `physics_step` to the robot files.
 - [ ] **Step 3:** Run all four robot and algorithm combinations on `simple`; the table of results goes to the session note.
 
-### T-012: README and guide
+### Task 12: T-012, README and guide
 
 **Files:** Create `docs/guide/{what-is-micromouse,architecture,flood-fill,staying-centred,add-an-algorithm,add-a-robot,troubleshooting}.md`. Modify `README.md`, `docs/sources.md`, `docs/Home.md`.
 
@@ -169,6 +169,6 @@ def test_reads_cells_and_walls():
 - [ ] **Step 2:** README: what it is, quick start for Ubuntu 26.04 native or WSL2, launch options, guide links.
 - [ ] **Step 3:** Follow the README literally in a fresh `ros:lyrical` container or clean clone, and follow `add-an-algorithm` with a throwaway algorithm. `content-reviewer` checks facts and sources.
 
-### T-013 (owner): review the guide and README. T-014: release v0.1
+### Task 14: T-014, release v0.1 (after T-013, the owner's review of the guide and README)
 
-- [ ] After T-013: record one run for the README (the owner records the screen, or approves the recording), set version 0.1.0 in every `package.xml` and `setup.py`, and ask the owner before creating the tag and the GitHub release.
+- [ ] Record one run for the README (the owner records the screen, or approves the recording), set version 0.1.0 in every `package.xml` and `setup.py`, and ask the owner before creating the tag and the GitHub release.

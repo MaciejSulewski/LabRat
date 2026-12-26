@@ -28,6 +28,7 @@ Rules:
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-004 Plan v0.1 from the approved design: [[2026-12-26-labrat-v01-plan]], tasks T-005 and T-007 to T-014, [[ADR-002 CPU lidar]] #agent #phase/0 ✅ 2026-12-26 [PR #5](https://github.com/MaciejSulewski/LabRat/pull/5)
 - [x] T-003 Approve the design of v0.1; ticked on the branch of T-002 #me #phase/0 ✅ 2026-12-26 [PR #2](https://github.com/MaciejSulewski/LabRat/pull/2)
 - [x] T-002 Write the design of v0.1. Done when: it is merged, after T-003 #agent #phase/0 ✅ 2026-12-26 [PR #2](https://github.com/MaciejSulewski/LabRat/pull/2)
 - [x] T-001 Project setup: rules, agents, skills, guard hook, ledger, verify, CI. Done when: `verify` and CI pass #agent #phase/0 ✅ 2026-12-26 [PR #1](https://github.com/MaciejSulewski/LabRat/pull/1)
