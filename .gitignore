@@ -1,0 +1,12 @@
+# colcon, if it is ever run from here instead of the workspace root
+/build/
+/install/
+/log/
+
+__pycache__/
+.pytest_cache/
+
+docs/.obsidian/workspace*.json
+
+# superpowers working files (task briefs, review diffs)
+.superpowers/
