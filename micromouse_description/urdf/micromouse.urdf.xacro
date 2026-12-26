@@ -1,0 +1,180 @@
+<?xml version="1.0"?>
+<!-- The mouse. Every size comes from the robot file given as robot_file.
+     base_link is the middle of the wheel axle, x forward, y to the left. -->
+<robot name="micromouse" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="robot_file" default=""/>
+  <xacro:property name="robot" value="${xacro.load_yaml('$(arg robot_file)')['robot']}"/>
+
+  <xacro:property name="radius" value="${robot['wheel_radius']}"/>
+  <xacro:property name="wheel_width" value="${radius / 2}"/>
+  <xacro:property name="body_height" value="${radius * 1.25}"/>
+  <!-- The bottom of the body is a little below the axle. -->
+  <xacro:property name="body_z" value="${radius / 4}"/>
+  <xacro:property name="body_top" value="${body_z + body_height / 2}"/>
+  <!-- The beams pass above the body and below the top of the walls. -->
+  <xacro:property name="lidar_z" value="${(body_top + robot['wall_height'] - radius) / 2}"/>
+  <!-- kg per cubic metre, so that the mass follows the size. -->
+  <xacro:property name="density" value="800"/>
+
+  <xacro:macro name="box_inertial" params="mass x y z com_x:=0">
+    <inertial>
+      <origin xyz="${com_x} 0 0"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass * (y**2 + z**2) / 12}" iyy="${mass * (x**2 + z**2) / 12}"
+               izz="${mass * (x**2 + y**2) / 12}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- The body sits between the wheels. -->
+  <link name="base_link">
+    <!-- The centre of mass is a little behind the axle, so the mouse rests on its tail. -->
+    <xacro:property name="x" value="${robot['body_length']}"/>
+    <xacro:property name="y" value="${robot['wheel_separation'] - wheel_width}"/>
+    <xacro:box_inertial mass="${density * x * y * body_height}" x="${x}" y="${y}"
+                        z="${body_height}" com_x="${-0.1 * x}"/>
+    <collision>
+      <origin xyz="0 0 ${body_z}"/>
+      <geometry><box size="${x} ${y} ${body_height}"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 ${body_z}"/>
+      <geometry><box size="${x} ${y} ${body_height}"/></geometry>
+    </visual>
+  </link>
+
+  <xacro:macro name="wheel" params="side y">
+    <link name="${side}_wheel">
+      <xacro:property name="mass" value="${density * pi * radius**2 * wheel_width}"/>
+      <inertial>
+        <mass value="${mass}"/>
+        <inertia ixx="${mass * (3 * radius**2 + wheel_width**2) / 12}"
+                 iyy="${mass * (3 * radius**2 + wheel_width**2) / 12}"
+                 izz="${mass * radius**2 / 2}" ixy="0" ixz="0" iyz="0"/>
+        <origin rpy="${pi / 2} 0 0"/>
+      </inertial>
+      <!-- The wheel touches as a ball: on a cylinder the bullet detector gives so little
+           grip that the mouse slips and turns. -->
+      <collision>
+        <geometry><sphere radius="${radius}"/></geometry>
+      </collision>
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${radius}" length="${wheel_width}"/></geometry>
+      </visual>
+    </link>
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel"/>
+      <origin xyz="0 ${y} 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel side="left" y="${robot['wheel_separation'] / 2}"/>
+  <xacro:wheel side="right" y="${-robot['wheel_separation'] / 2}"/>
+
+  <!-- One low-friction ball under the tail. With the two wheels that is three points, so
+       the wheels always press on the floor. Half the wheel radius, at the wheels' level. -->
+  <link name="support">
+    <xacro:box_inertial mass="0.001" x="${radius}" y="${radius}" z="${radius}"/>
+    <collision>
+      <geometry><sphere radius="${radius / 2}"/></geometry>
+    </collision>
+  </link>
+  <joint name="support_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="support"/>
+    <origin xyz="${-0.35 * robot['body_length']} 0 ${-radius / 2}"/>
+  </joint>
+  <gazebo reference="support">
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+  </gazebo>
+
+  <!-- The sensor frames. Gazebo merges fixed links into base_link but keeps the poses. -->
+  <link name="lidar_link"/>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="${robot['lidar_x']} 0 ${lidar_z}"/>
+  </joint>
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+  </joint>
+
+  <!-- Five beams from right (-90 degrees) to left (+90), cast by the physics engine. -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="lidar">
+      <topic>/scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <update_rate>50</update_rate>
+      <always_on>true</always_on>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>5</samples>
+            <min_angle>${-pi / 2}</min_angle>
+            <max_angle>${pi / 2}</max_angle>
+          </horizontal>
+        </scan>
+        <range><min>0.005</min><max>2.0</max></range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0</mean>
+          <stddev>${robot['lidar_noise']}</stddev>
+        </noise>
+      </ray>
+    </sensor>
+  </gazebo>
+
+  <!-- No orientation: Gazebo would report the true heading. -->
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <topic>/imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <update_rate>100</update_rate>
+      <always_on>true</always_on>
+      <imu>
+        <enable_orientation>false</enable_orientation>
+        <angular_velocity>
+          <z>
+            <noise type="gaussian">
+              <mean>0</mean>
+              <stddev>${robot['gyro_noise']}</stddev>
+            </noise>
+          </z>
+        </angular_velocity>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <gazebo>
+    <!-- Drives the wheels from /cmd_vel and counts /odom from their turning. It gets the
+         wrong wheel radius on purpose, which is the odometry error. -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${robot['wheel_separation']}</wheel_separation>
+      <wheel_radius>${radius * (1 + robot['wheel_radius_error'])}</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+    </plugin>
+    <!-- The true pose in the world. Only the referee may use it. -->
+    <plugin filename="gz-sim-odometry-publisher-system"
+            name="gz::sim::systems::OdometryPublisher">
+      <odom_topic>/ground_truth</odom_topic>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+    </plugin>
+  </gazebo>
+</robot>
