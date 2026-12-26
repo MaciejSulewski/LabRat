@@ -18,12 +18,13 @@ LAUNCH = Path(get_package_share_directory('micromouse_bringup')) / 'launch'
 
 
 @contextmanager
-def ros2_launch(partition, *arguments):
+def ros2_launch(partition, temporary, *arguments):
     """Run ros2 launch in its own process group, the way a terminal does."""
     log = tempfile.TemporaryFile('w+')
     process = subprocess.Popen(
         ['ros2', 'launch', 'micromouse_bringup', *arguments],
-        env=os.environ | gazebo_environment(partition),
+        # The world is a temporary file, so this shows where it went.
+        env=os.environ | gazebo_environment(partition) | {'TMPDIR': str(temporary)},
         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:
         yield process, log
@@ -51,9 +52,9 @@ def wait_for(text, log, seconds=60):
     ('robot', 'classic'),
     ('algorithm', 'flood_fill, wall_follower'),
 ])
-def test_unknown_name_stops_the_launch_before_gazebo(option, known):
+def test_unknown_name_stops_the_launch_before_gazebo(option, known, tmp_path):
     partition = f'labrat-{os.getpid()}-{option}'
-    with ros2_launch(partition, 'sim.launch.py', f'{option}:=nope',
+    with ros2_launch(partition, tmp_path, 'sim.launch.py', f'{option}:=nope',
                      'gui:=false', 'rviz:=false') as (process, log):
         assert process.wait(30) != 0
         output = read(log)
@@ -61,20 +62,22 @@ def test_unknown_name_stops_the_launch_before_gazebo(option, known):
     assert 'process started' not in output
 
 
-def test_ctrl_c_leaves_no_gazebo_behind():
+def test_ctrl_c_leaves_nothing_behind(tmp_path):
     partition = f'labrat-{os.getpid()}-ctrl-c'
-    with ros2_launch(partition, 'gazebo.launch.py', 'maze:=tiny') as (process, log):
+    with ros2_launch(partition, tmp_path, 'gazebo.launch.py', 'maze:=tiny') as (process, log):
         # Printed by the node that puts the robot into the running server.
         wait_for('Entity creation successful', log)
         assert processes_in(partition)
+        assert list(tmp_path.glob('*.sdf'))
         os.killpg(process.pid, signal.SIGINT)
         process.wait(30)
         assert processes_in(partition) == {}
+    assert list(tmp_path.glob('*.sdf')) == []
 
 
-def test_dead_server_ends_the_launch():
+def test_dead_server_ends_the_launch(tmp_path):
     partition = f'labrat-{os.getpid()}-dead-server'
-    with ros2_launch(partition, 'gazebo.launch.py', 'maze:=tiny') as (process, log):
+    with ros2_launch(partition, tmp_path, 'gazebo.launch.py', 'maze:=tiny') as (process, log):
         wait_for('Entity creation successful', log)
         [server] = [pid for pid, command in processes_in(partition).items()
                     if 'gz-sim' in command]

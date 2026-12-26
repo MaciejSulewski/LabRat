@@ -28,7 +28,7 @@ def generate_launch_description():
                               description='Algorithm module name'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
-        # First, so that a wrong name stops the launch before anything has started.
+        # A wrong name raises here, before the included file is opened, so nothing starts.
         OpaqueFunction(function=check),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(gazebo / 'gazebo.launch.py'))),
