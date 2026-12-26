@@ -1,0 +1,18 @@
+# The classic mouse and its maze. Metres, radians and seconds.
+robot:
+  # The maze of the classic contest, see docs/sources.md.
+  cell_size: 0.18
+  wall_thickness: 0.012
+  wall_height: 0.05
+  # The mouse itself. The wheels are inside body_width: the model puts their centres
+  # body_width - 2 * wheel_radius apart.
+  body_length: 0.10
+  body_width: 0.08
+  wheel_radius: 0.016
+  # Odometry believes the wheels are this much larger than they are: 0.02 is 2 %.
+  wheel_radius_error: 0.02
+  # How far the distance sensor sits ahead of the wheel axle.
+  lidar_x: 0.045
+  # Standard deviations of the noise: metres, and radians per second.
+  lidar_noise: 0.002
+  gyro_noise: 0.005
