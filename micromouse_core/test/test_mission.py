@@ -255,3 +255,9 @@ def test_an_algorithm_only_sees_walls_of_visited_cells(name):
         mission.arrived(cell, move.heading)
     assert mission.phase == Phase.FINISHED
     assert phases == {Phase.SEARCH, Phase.RETURN, Phase.SPEED_RUN}
+
+
+def test_the_search_on_simple_takes_wrong_turns():
+    mission = solve(load_maze('simple'), flood_fill)
+    assert mission.phase == Phase.FINISHED
+    assert len(mission.search_path) - len(mission.speed_path) >= 8
