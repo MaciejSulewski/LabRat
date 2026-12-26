@@ -12,11 +12,11 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-
-## Next
 - [ ] T-010 `navigator`, `referee`, RViz and the end-to-end test. Done when: a headless run on `tiny` finishes with a speed run, in `verify` and in CI. Needs T-007, T-009 #agent #phase/2
 - [ ] T-011 The `half` robot. Done when: all four robot and algorithm combinations are recorded on `simple`. Needs T-010 #agent #phase/3
 - [ ] T-012 README and guide. Done when: the README steps work from a fresh clone and the content review is clean. Needs T-011 #agent #phase/3
+
+## Next
 - [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
 
