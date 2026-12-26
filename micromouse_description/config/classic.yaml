@@ -16,3 +16,18 @@ robot:
   # Standard deviations of the noise: metres, and radians per second.
   lidar_noise: 0.002
   gyro_noise: 0.005
+# How the motion node drives this mouse.
+motion:
+  # Top speeds of a move, in m/s: for exploring, and for a move with fast set.
+  search_speed: 0.25
+  fast_speed: 0.5
+  # How quickly a move speeds up and slows down, in m/s^2.
+  acceleration: 0.5
+  # The fastest turn, in rad/s.
+  turn_speed: 3.0
+  # Turn rate for each radian of yaw error, in 1/s.
+  turn_gain: 8.0
+  # How far to point back to the centre line for each metre beside it, in rad/m.
+  steer_gain: 10.0
+  # A move without progress for this long has failed, in seconds of simulated time.
+  stuck_time: 3.0

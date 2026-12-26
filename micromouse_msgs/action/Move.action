@@ -1,0 +1,12 @@
+# The robot first turns to the heading, then drives the cells; 0 cells is a turn only.
+# heading is a value of micromouse_core.maze.Heading.
+uint8 heading
+uint8 cells
+bool fast
+---
+bool success
+uint8 x
+uint8 y
+---
+uint8 x
+uint8 y

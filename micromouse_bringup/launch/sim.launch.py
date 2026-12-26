@@ -1,4 +1,4 @@
-"""The whole simulation: gazebo.launch.py, the Gazebo window and RViz."""
+"""The whole simulation: gazebo.launch.py, the motion node, the Gazebo window and RViz."""
 import os
 from pathlib import Path
 
@@ -9,12 +9,19 @@ from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunch
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from micromouse_bringup.options import check_options
+from launch_ros.actions import Node
+from micromouse_bringup.options import check_options, motion_parameters
 
 
 def check(context):
     check_options(*(LaunchConfiguration(name).perform(context)
                     for name in ('maze', 'robot', 'algorithm')))
+
+
+def start_motion(context):
+    names = (LaunchConfiguration(name).perform(context) for name in ('maze', 'robot'))
+    return [Node(package='micromouse_control', executable='motion', output='screen',
+                 parameters=[motion_parameters(*names)])]
 
 
 def generate_launch_description():
@@ -32,6 +39,7 @@ def generate_launch_description():
         OpaqueFunction(function=check),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(gazebo / 'gazebo.launch.py'))),
+        OpaqueFunction(function=start_motion),
         ExecuteProcess(cmd=['gz', 'sim', '-g'], condition=IfCondition(LaunchConfiguration('gui'))),
         ExecuteProcess(cmd=['rviz2', '--ros-args', '-p', 'use_sim_time:=true'],
                        additional_env=rviz_environment,

@@ -1,5 +1,7 @@
+import math
+
 from micromouse_core.maze import (Heading, load_maze, maze_names, MazeError, neighbour,
-                                  parse_maze)
+                                  parse_maze, yaw_of)
 import pytest
 
 SMALL = 'o---o---o\n| G     |\no---o   o\n| S     |\no---o---o\n'
@@ -17,6 +19,10 @@ def test_headings_turn_and_move():
     assert Heading.W.right() == Heading.N
     assert Heading.E.opposite() == Heading.W
     assert [neighbour((1, 1), heading) for heading in Heading] == [(1, 2), (2, 1), (1, 0), (0, 1)]
+
+
+def test_yaw_is_counter_clockwise_from_east():
+    assert [yaw_of(heading) for heading in Heading] == [math.pi / 2, 0.0, -math.pi / 2, math.pi]
 
 
 def test_reads_cells_and_walls():

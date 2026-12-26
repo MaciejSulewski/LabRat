@@ -14,7 +14,6 @@ Rules:
 (max 3 open tasks)
 
 ## Next
-- [ ] T-009 Messages and the `motion` node. Done when: the classic robot drives through `tiny` cell by cell within 15 mm of each centre. Needs T-008 #agent #phase/2
 - [ ] T-010 `navigator`, `referee`, RViz and the end-to-end test. Done when: a headless run on `tiny` finishes with a speed run, in `verify` and in CI. Needs T-007, T-009 #agent #phase/2
 - [ ] T-011 The `half` robot. Done when: all four robot and algorithm combinations are recorded on `simple`. Needs T-010 #agent #phase/3
 - [ ] T-012 README and guide. Done when: the README steps work from a fresh clone and the content review is clean. Needs T-011 #agent #phase/3
@@ -25,6 +24,7 @@ Rules:
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-009 `Move` action, `Walls` message and the `motion` node; the classic robot drives through `tiny` within 12 mm of each centre #agent #phase/2 ✅ 2026-12-26 [PR #14](https://github.com/MaciejSulewski/LabRat/pull/14)
 - [x] T-008 World generator, `classic` robot, bridge and launch files; a headless simulation runs in `verify` and in CI #agent #phase/2 ✅ 2026-12-26 [PR #10](https://github.com/MaciejSulewski/LabRat/pull/10)
 - [x] T-007 Flood fill, wall follower, `Mission` and the offline `solve` command; only the wall follower on `island` does not finish #agent #phase/1 ✅ 2026-12-26 [PR #8](https://github.com/MaciejSulewski/LabRat/pull/8)
 - [x] T-005 `micromouse_core` with the maze model and `tiny`, `simple`, `island`; `verify` and CI now build and test the packages #agent #phase/1 ✅ 2026-12-26 [PR #6](https://github.com/MaciejSulewski/LabRat/pull/6)
