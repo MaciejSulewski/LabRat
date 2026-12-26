@@ -12,7 +12,6 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-001 Project setup: rules, agents, skills, guard hook, ledger, verify, CI. Done when: `verify` and CI pass #agent #phase/0
 - [ ] T-002 Write the design of v0.1. Done when: it is merged, after T-003 #agent #phase/0
 - [ ] T-003 Approve the design of v0.1; ticked on the branch of T-002 #me #phase/0
 
@@ -21,3 +20,4 @@ Rules:
 - [ ] T-005 Add the colcon build and test gates to `scripts/verify.py` and the build dependencies to CI, together with the first package #agent #phase/1
 
 ## Done
+- [x] T-001 Project setup: rules, agents, skills, guard hook, ledger, verify, CI. Done when: `verify` and CI pass #agent #phase/0 ✅ 2026-12-26 [PR #1](https://github.com/MaciejSulewski/LabRat/pull/1)
