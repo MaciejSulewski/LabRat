@@ -61,3 +61,18 @@ def test_front_wall_removes_the_distance_error(heading):
         # The mouse really is 10 mm further from the target than it thinks.
         pose.correct_front(target, heading, 0.06)
     assert pose.to_go(target, heading)[0] == pytest.approx(0.06, abs=0.0002)
+
+
+@pytest.mark.parametrize('heading', Heading)
+def test_offset_that_the_turn_explains_changes_nothing(heading):
+    # Turned 0.1 rad to the left, the sensor ahead of the axle is left of the line.
+    pose = Pose(0.0, 0.0, yaw_of(heading) + 0.1)
+    pose.correct_side((0.0, 0.0), heading, LIDAR_X * math.sin(0.1), LIDAR_X)
+    assert (pose.x, pose.y, pose.yaw) == pytest.approx((0.0, 0.0, yaw_of(heading) + 0.1))
+
+
+@pytest.mark.parametrize('heading', Heading)
+def test_offset_to_the_left_moves_the_pose_left(heading):
+    pose = Pose(0.0, 0.0, yaw_of(heading))
+    pose.correct_side((0.0, 0.0), heading, 0.01, LIDAR_X)
+    assert pose.to_go((0.0, 0.0), heading)[1] == pytest.approx(0.002)

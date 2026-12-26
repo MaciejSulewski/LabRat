@@ -5,7 +5,8 @@ from micromouse_core.maze import Heading, STEPS, yaw_of
 
 # How much of a difference between a scan and the pose is believed at once.
 SIDE_TRUST = 0.2
-YAW_TRUST = 2.0  # rad per metre; less leaves a heading error after two cells
+# rad per metre. Less leaves a heading error after two cells, more passes more lidar noise on.
+YAW_TRUST = 2.0
 FRONT_TRUST = 0.2
 
 
