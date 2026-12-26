@@ -18,5 +18,6 @@ setup(
     license='MIT',
     extras_require={'test': ['pytest']},
     entry_points={'console_scripts': ['motion = micromouse_control.motion:main',
-                                      'referee = micromouse_control.referee:main']},
+                                      'referee = micromouse_control.referee:main',
+                                      'navigator = micromouse_control.navigator:main']},
 )
