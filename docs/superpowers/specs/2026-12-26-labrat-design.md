@@ -1,6 +1,6 @@
 # LabRat, a micromouse simulator: design
 
-Status: approved by the owner on 2026-12-26. Design calls made without the owner are marked **[call]**. Amended by [[ADR-002 CPU lidar]]: no software rendering and no `sensor_rendering` option.
+Status: approved by the owner on 2026-12-26. Design calls made without the owner are marked **[call]**. Amended by [[ADR-002 CPU lidar]]: no software rendering and no `sensor_rendering` option. The `gpu_lidar` crash measured below did not repeat later the same day; see the ADR.
 
 ## Why
 
