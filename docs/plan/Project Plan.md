@@ -2,7 +2,7 @@
 
 LabRat simulates micromouse robots: they explore an unknown maze, find the goal, return and race. The owner wants to learn about micromouse, about ROS 2 and about working with Claude, and to have a polished project to show.
 
-The design is being written and needs the owner's approval (T-002 in [[Ledger]]). Phases and the code map are filled in from it.
+The design of v0.1 is approved: [[2026-12-26-labrat-design]]. Its implementation plan, the phases and the full code map come with T-004 in [[Ledger]].
 
 ## Code map
 
