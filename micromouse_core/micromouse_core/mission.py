@@ -6,6 +6,7 @@ The caller drives: sense, next_move, carry the move out, arrived, and again from
 from dataclasses import dataclass
 from enum import auto, Enum
 from itertools import takewhile
+import operator
 
 from micromouse_core.known_maze import KnownMaze, Wall
 from micromouse_core.maze import Cell, Heading, neighbour
@@ -77,7 +78,9 @@ class Mission:
         # speed_path starts with the speed run, so a run that ended in it keeps its numbers.
         known = self.known.known_only() if self.speed_path else self.known
         try:
-            return cell_values(known, set(self._targets()))
+            values = cell_values(known, set(self._targets()))
+            # index refuses what is not a whole number; the message could not carry it.
+            return {cell: operator.index(number) for cell, number in values.items()}
         except Exception as error:
             raise self._error(f'failed: {error!r}') from error
 

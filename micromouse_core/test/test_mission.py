@@ -298,3 +298,11 @@ def test_a_broken_cell_values_is_named_in_the_error():
     algorithm.cell_values = raise_error
     with pytest.raises(AlgorithmError, match='"broken".*oops'):
         corridor(algorithm).cell_values()
+
+
+@pytest.mark.parametrize('answer', [None, {(0, 0): 1.5}, {(0, 0): 'far'}])
+def test_cell_values_that_are_not_whole_numbers_are_named_in_the_error(answer):
+    algorithm = stand_in(flood_fill.next_heading, 'broken')
+    algorithm.cell_values = lambda known, targets: answer
+    with pytest.raises(AlgorithmError, match='"broken"'):
+        corridor(algorithm).cell_values()
