@@ -47,6 +47,7 @@ def test_maze_need_not_be_square():
     (small(2, '  G     |'), 2, 'outer wall'),
     (small(4, '| S      '), 4, 'outer wall'),
     (small(2, '| X     |'), 2, 'bad character'),
+    (small(2, '| G x   |'), 2, 'bad character'),
     (small(2, '|G      |'), 2, 'bad character'),
     (small(3, 'o-x-o   o'), 3, 'bad character'),
     (small(3, 'x---o   o'), 3, 'bad character'),
