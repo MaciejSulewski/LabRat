@@ -15,8 +15,7 @@ def test_one_run_prints_the_maze_with_the_path_and_the_numbers(capsys):
     out = capsys.readouterr().out
     assert out.startswith('o---o---o---o---o\n')
     assert '| S ' in out and ' G ' in out and ' * ' in out
-    for label in ('search moves: ', 'cells visited: ', 'path length: '):
-        assert label in out
+    assert out.endswith('search moves: 12\ncells visited: 13\npath length: 12\n')
 
 
 def test_a_run_that_does_not_finish_says_so(capsys):

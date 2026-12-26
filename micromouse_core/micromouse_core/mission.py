@@ -5,6 +5,7 @@ The caller drives: sense, next_move, carry the move out, arrived, and again from
 """
 from dataclasses import dataclass
 from enum import auto, Enum
+from itertools import takewhile
 
 from micromouse_core.known_maze import KnownMaze, Wall
 from micromouse_core.maze import Cell, Heading, neighbour
@@ -31,6 +32,10 @@ class Phase(Enum):
     TIMEOUT = auto()
 
 
+# The phases in which the run is not over yet.
+RUNNING = (Phase.SEARCH, Phase.RETURN, Phase.SPEED_RUN)
+
+
 class Mission:
 
     def __init__(self, algorithm, width: int, height: int, start: Cell,
@@ -45,7 +50,7 @@ class Mission:
         self._algorithm = algorithm
         self._start = start
         self._goals = frozenset(goals)
-        self._speed_moves = []
+        self._speed_move = None
 
     def sense(self, walls: dict[Heading, Wall]) -> list[Heading]:
         """Store the walls of the current cell and return the sides that contradict."""
@@ -53,11 +58,10 @@ class Mission:
 
     def next_move(self) -> Move | None:
         """Return the move to make now, or None when the run is over."""
-        if self.phase == Phase.SPEED_RUN and not self.speed_path:
-            self._plan_speed_run()
         if self.phase == Phase.SPEED_RUN:
-            return self._speed_moves[0]
-        if self.phase not in (Phase.SEARCH, Phase.RETURN):
+            self._speed_move = self._plan_straight()
+            return self._speed_move
+        if self.phase not in RUNNING:
             return None
         targets = self._goals if self.phase == Phase.SEARCH else {self._start}
         heading = self._ask(self.known, self.cell, self.heading, targets)
@@ -67,9 +71,14 @@ class Mission:
         return Move(heading, 1, False)
 
     def arrived(self, cell: Cell, heading: Heading):
+        for side in Heading:
+            if neighbour(self.cell, side) == cell:
+                # The mouse drove through it, whatever was or was not read before.
+                self.known.set(self.cell, side, Wall.OPEN)
+        driven = self._driven(cell)
         self.cell = cell
         self.heading = heading
-        self.visited.add(cell)
+        self.visited.update(driven)
         if self.phase == Phase.SEARCH:
             self.search_path.append(cell)
             if cell in self._goals:
@@ -77,36 +86,45 @@ class Mission:
                 self.stop(Phase.RETURN if keeps_map else Phase.FINISHED)
         elif self.phase == Phase.RETURN:
             if cell == self._start:
+                self.speed_path = [cell]
                 self.stop(Phase.SPEED_RUN)
         elif self.phase == Phase.SPEED_RUN:
-            self._speed_moves.pop(0)
+            self.speed_path.extend(driven)
             if cell in self._goals:
                 self.stop(Phase.FINISHED)
-            elif not self._speed_moves:
-                self.stop(Phase.STUCK)
 
     def stop(self, phase: Phase):
-        self.phase = phase
+        """Change the phase, unless the run is already over."""
+        if self.phase in RUNNING:
+            self.phase = phase
 
-    def _plan_speed_run(self):
-        """Ask the algorithm cell by cell, on the known walls only, and join straights."""
+    def _driven(self, cell):
+        """Return the cells passed to get to cell: the whole planned straight, or cell alone."""
+        move, self._speed_move = self._speed_move, None
+        if move:
+            way = [self.cell]
+            for _ in range(move.cells):
+                way.append(neighbour(way[-1], move.heading))
+            if way[-1] == cell:
+                return way[1:]
+        return [cell]
+
+    def _plan_straight(self):
+        """Plan to a goal on the known walls only and return the first straight as one move."""
         known = self.known.known_only()
-        cell, heading, path, moves = self.cell, self.heading, [self.cell], []
-        limit = known.width * known.height
+        cell, heading, headings = self.cell, self.heading, []
         while cell not in self._goals:
-            if len(path) > limit:
-                raise self._error(f'found no goal in {limit} steps of the speed run')
+            if len(headings) == known.width * known.height:
+                self.stop(Phase.TIMEOUT)
+                return None
             heading = self._ask(known, cell, heading, self._goals)
             if heading is None:
                 self.stop(Phase.NO_ROUTE)
-                return
+                return None
             cell = neighbour(cell, heading)
-            path.append(cell)
-            if moves and moves[-1].heading == heading:
-                moves[-1] = Move(heading, moves[-1].cells + 1, True)
-            else:
-                moves.append(Move(heading, 1, True))
-        self.speed_path, self._speed_moves = path, moves
+            headings.append(heading)
+        straight = list(takewhile(lambda next_one: next_one == headings[0], headings))
+        return Move(headings[0], len(straight), True)
 
     def _ask(self, known, cell, heading, targets):
         """Ask the algorithm for a heading and check the answer."""

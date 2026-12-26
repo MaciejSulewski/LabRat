@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from micromouse_core.algorithms import flood_fill, load_algorithm
 from micromouse_core.known_maze import Wall
-from micromouse_core.maze import Heading, load_maze, maze_names, neighbour
+from micromouse_core.maze import Heading, load_maze, maze_names, neighbour, parse_maze
 from micromouse_core.mission import AlgorithmError, Mission, Move, Phase
 from micromouse_core.solve import solve
 import pytest
@@ -84,7 +84,7 @@ def test_a_bad_algorithm_is_named_in_the_error(answer, reason):
         corridor(stand_in(answer, 'broken')).next_move()
 
 
-def test_a_speed_run_that_goes_in_circles_is_an_error():
+def test_a_speed_run_that_goes_in_circles_times_out():
     def next_heading(known, cell, heading, targets):
         if mission.phase != Phase.SPEED_RUN:
             return flood_fill.next_heading(known, cell, heading, targets)
@@ -93,8 +93,8 @@ def test_a_speed_run_that_goes_in_circles_is_an_error():
     mission = corridor(stand_in(next_heading, 'circler'))
     for _ in range(4):
         drive(mission)
-    with pytest.raises(AlgorithmError, match='"circler".*3 steps'):
-        mission.next_move()
+    assert mission.next_move() is None
+    assert mission.phase == Phase.TIMEOUT
 
 
 def test_no_way_in_the_speed_run_ends_the_run():
@@ -107,17 +107,88 @@ def test_no_way_in_the_speed_run_ends_the_run():
     for _ in range(4):
         drive(mission)
     assert mission.next_move() is None
-    assert mission.phase == Phase.NO_ROUTE and mission.speed_path == []
+    assert mission.phase == Phase.NO_ROUTE and mission.speed_path == [(0, 0)]
 
 
-def test_a_speed_move_that_ends_short_of_the_goal_is_stuck():
+# Flood fill's speed run here is two cells north, then two cells east.
+TURN = ('o---o---o---o\n'
+        '|         G |\n'
+        'o   o   o   o\n'
+        '|           |\n'
+        'o   o   o   o\n'
+        '| S |       |\n'
+        'o---o---o---o\n')
+
+
+def true_walls(maze, cell):
+    return {side: Wall.WALL if maze.has_wall(cell, side) else Wall.OPEN for side in Heading}
+
+
+def before_the_speed_run():
+    maze = parse_maze(TURN)
+    mission = Mission(flood_fill, 3, 3, maze.start, maze.start_heading, maze.goals)
+    for _ in range(20):
+        mission.sense(true_walls(maze, mission.cell))
+        if mission.phase == Phase.SPEED_RUN:
+            return mission
+        move = mission.next_move()
+        mission.arrived(neighbour(mission.cell, move.heading), move.heading)
+    pytest.fail('the speed run never started')
+
+
+def test_the_speed_path_is_the_cells_really_driven():
+    mission = before_the_speed_run()
+    assert mission.speed_path == [(0, 0)]
+    assert mission.next_move() == Move(Heading.N, 2, True)
+    assert mission.next_move() == Move(Heading.N, 2, True)
+    mission.arrived((0, 2), Heading.N)
+    assert mission.speed_path == [(0, 0), (0, 1), (0, 2)]
+    assert mission.next_move() == Move(Heading.E, 2, True)
+
+
+def test_a_wrong_arrival_is_planned_from_where_the_mouse_is():
+    mission = before_the_speed_run()
+    mission.next_move()
+    mission.arrived((0, 1), Heading.N)
+    assert mission.speed_path == [(0, 0), (0, 1)]
+    assert mission.next_move() == Move(Heading.N, 1, True)
+
+
+def test_a_wall_sensed_on_the_planned_way_changes_the_plan():
+    mission = before_the_speed_run()
+    mission.next_move()
+    mission.arrived((0, 2), Heading.N)
+    assert mission.sense({Heading.E: Wall.WALL}) == [Heading.E]
+    assert mission.next_move() == Move(Heading.S, 1, True)
+
+
+def test_cells_crossed_by_a_straight_count_as_visited():
+    mission = corridor()
+    mission.sense({Heading.E: Wall.OPEN})
+    mission.arrived((2, 0), Heading.E)
+    mission.sense({Heading.W: Wall.OPEN})
+    mission.arrived((0, 0), Heading.W)
+    assert mission.visited == {(0, 0), (2, 0)}
+    assert mission.next_move() == Move(Heading.E, 2, True)
+    mission.arrived((2, 0), Heading.E)
+    assert mission.visited == {(0, 0), (1, 0), (2, 0)}
+
+
+def test_a_side_driven_through_is_open():
     mission = corridor()
     for _ in range(4):
-        drive(mission)
-    mission.next_move()
-    mission.arrived((1, 0), Heading.E)
-    assert mission.next_move() is None
-    assert mission.phase == Phase.STUCK
+        mission.sense(dict.fromkeys(Heading, Wall.UNKNOWN))
+        move = mission.next_move()
+        mission.arrived(neighbour(mission.cell, move.heading), move.heading)
+    assert mission.next_move() == Move(Heading.E, 2, True)
+
+
+@pytest.mark.parametrize('end', [Phase.FINISHED, Phase.NO_ROUTE, Phase.STUCK, Phase.TIMEOUT])
+def test_stop_cannot_change_a_run_that_is_over(end):
+    mission = corridor()
+    mission.stop(end)
+    mission.stop(Phase.STUCK if end != Phase.STUCK else Phase.TIMEOUT)
+    assert mission.phase == end
 
 
 @pytest.mark.parametrize('name', maze_names())
@@ -130,6 +201,7 @@ def test_flood_fill_finishes_every_maze_on_a_shortest_path(name):
     known = mission.known.known_only()
     frontier, seen, steps = [maze.start], {maze.start}, 0
     while not set(frontier) & maze.goals:
+        assert frontier, 'no way to a goal over the known walls'
         steps += 1
         frontier = [beyond for cell in frontier for side in Heading
                     if known.get(cell, side) == Wall.OPEN
@@ -171,9 +243,9 @@ def test_an_algorithm_only_sees_walls_of_visited_cells(name):
 
     mission = Mission(stand_in(spy), maze.width, maze.height, maze.start, maze.start_heading,
                       maze.goals)
-    while True:
-        mission.sense({side: Wall.WALL if maze.has_wall(mission.cell, side) else Wall.OPEN
-                       for side in Heading})
+    # Three phases of at most 4 * width * height moves each, as in solve.
+    for _ in range(12 * maze.width * maze.height):
+        mission.sense(true_walls(maze, mission.cell))
         move = mission.next_move()
         if move is None:
             break
