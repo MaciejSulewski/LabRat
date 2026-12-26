@@ -272,6 +272,16 @@ def test_cell_values_lead_to_the_goal_and_then_back_to_the_start():
     assert mission.cell_values() == {(0, 0): 0, (1, 0): 1, (2, 0): 2}
 
 
+@pytest.mark.parametrize('end', [Phase.NO_ROUTE, Phase.STUCK, Phase.TIMEOUT])
+def test_cell_values_of_a_run_that_ended_on_the_way_back_still_lead_to_the_start(end):
+    mission = corridor()
+    drive(mission)
+    drive(mission)
+    assert mission.phase == Phase.RETURN
+    mission.stop(end)
+    assert mission.cell_values() == {(0, 0): 0, (1, 0): 1, (2, 0): 2}
+
+
 def test_cell_values_of_the_speed_run_use_only_the_known_walls():
     # Two rows, and the mouse only ever drives along the southern one.
     mission = Mission(flood_fill, 3, 2, (0, 0), Heading.E, {(2, 0)})

@@ -52,6 +52,8 @@ class Mission:
         self._start = start
         self._goals = frozenset(goals)
         self._speed_move = None
+        # The phase the run ended in, once it is over.
+        self._ended_in = None
 
     def sense(self, walls: dict[Heading, Wall]) -> list[Heading]:
         """Store the walls of the current cell and return the sides that contradict."""
@@ -110,10 +112,13 @@ class Mission:
     def stop(self, phase: Phase):
         """Change the phase, unless the run is already over."""
         if self.phase in RUNNING:
+            if phase not in RUNNING:
+                self._ended_in = self.phase
             self.phase = phase
 
     def _targets(self):
-        return {self._start} if self.phase == Phase.RETURN else self._goals
+        phase = self._ended_in or self.phase
+        return {self._start} if phase == Phase.RETURN else self._goals
 
     def _driven(self, cell):
         """Return the cells passed to get to cell: the whole planned straight, or cell alone."""
