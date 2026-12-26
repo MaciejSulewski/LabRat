@@ -74,5 +74,14 @@ def test_offset_that_the_turn_explains_changes_nothing(heading):
 @pytest.mark.parametrize('heading', Heading)
 def test_offset_to_the_left_moves_the_pose_left(heading):
     pose = Pose(0.0, 0.0, yaw_of(heading))
-    pose.correct_side((0.0, 0.0), heading, 0.01, LIDAR_X)
-    assert pose.to_go((0.0, 0.0), heading)[1] == pytest.approx(0.002)
+    pose.correct_side((0.0, 0.0), heading, 0.004, LIDAR_X)
+    assert pose.to_go((0.0, 0.0), heading)[1] == pytest.approx(0.0008)
+
+
+@pytest.mark.parametrize('offset', [0.016, -0.016])
+def test_one_wild_reading_hardly_moves_the_pose(offset):
+    # In Gazebo a side beam that met the end of a wall read 0.100 instead of 0.084.
+    pose = Pose(0.0, 0.0, yaw_of(Heading.E))
+    pose.correct_side((0.0, 0.0), Heading.E, offset, LIDAR_X)
+    assert abs(pose.y) < 0.0015
+    assert abs(pose.yaw) < math.radians(1)
