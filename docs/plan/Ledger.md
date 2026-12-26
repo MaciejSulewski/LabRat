@@ -12,7 +12,6 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-005 `micromouse_core` with the maze model and three mazes, plus the colcon build and test gates in `scripts/verify.py` and the build dependencies in CI. Done when: `verify` builds and tests the package locally and in CI #agent #phase/1
 - [ ] T-007 Algorithms, mission and offline runner. Done when: `solve --all` prints 6 rows and only the wall follower on `island` does not finish. Needs T-005 #agent #phase/1
 - [ ] T-008 World generator, classic robot, bridge and launch file. Done when: the headless smoke test passes in `verify` and in CI. Needs T-007 #agent #phase/2
 
@@ -28,6 +27,7 @@ Rules:
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-005 `micromouse_core` with the maze model and `tiny`, `simple`, `island`; `verify` and CI now build and test the packages #agent #phase/1 ✅ 2026-12-26 [PR #6](https://github.com/MaciejSulewski/LabRat/pull/6)
 - [x] T-004 Plan v0.1 from the approved design: [[2026-12-26-labrat-v01-plan]], tasks T-005 and T-007 to T-014, [[ADR-002 CPU lidar]] #agent #phase/0 ✅ 2026-12-26 [PR #5](https://github.com/MaciejSulewski/LabRat/pull/5)
 - [x] T-003 Approve the design of v0.1; ticked on the branch of T-002 #me #phase/0 ✅ 2026-12-26 [PR #2](https://github.com/MaciejSulewski/LabRat/pull/2)
 - [x] T-002 Write the design of v0.1. Done when: it is merged, after T-003 #agent #phase/0 ✅ 2026-12-26 [PR #2](https://github.com/MaciejSulewski/LabRat/pull/2)
