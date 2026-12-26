@@ -10,14 +10,13 @@ import time
 from geometry_msgs.msg import TransformStamped, Twist
 from micromouse_control.pose import angle_between, Pose
 from micromouse_control.sensing import front_error, side_offset, speed_at, walls_from_scan
+from micromouse_control.spin import spin
 from micromouse_core.maze import Heading, STEPS, yaw_of
 from micromouse_msgs.action import Move
 from micromouse_msgs.msg import Walls
 from nav_msgs.msg import Odometry
-import rclpy
 from rclpy.action import ActionServer, GoalResponse
 from rclpy.clock import Clock, ClockType
-from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
@@ -327,13 +326,4 @@ class Motion(Node):
 
 
 def main():
-    try:
-        with rclpy.init():
-            try:
-                rclpy.spin(Motion())
-            except RuntimeError:
-                # Ctrl+C may end the context while rclpy takes a message, which raises this.
-                if rclpy.ok():
-                    raise
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
+    spin(Motion)
