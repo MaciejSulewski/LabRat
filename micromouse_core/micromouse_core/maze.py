@@ -5,6 +5,7 @@ Cells are (x, y), x to the east, y to the north, (0, 0) the south-west corner.
 """
 from dataclasses import dataclass
 from enum import IntEnum
+import math
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
@@ -34,6 +35,12 @@ STEPS = {Heading.N: (0, 1), Heading.E: (1, 0), Heading.S: (0, -1), Heading.W: (-
 def neighbour(cell: Cell, heading: Heading) -> Cell:
     dx, dy = STEPS[heading]
     return (cell[0] + dx, cell[1] + dy)
+
+
+def yaw_of(heading: Heading) -> float:
+    """Return the yaw of a heading: 0 is east, counter-clockwise positive."""
+    dx, dy = STEPS[heading]
+    return math.atan2(dy, dx)
 
 
 @dataclass(frozen=True)

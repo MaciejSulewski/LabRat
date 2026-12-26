@@ -1,5 +1,4 @@
 """The maze in a Gazebo server with the mouse in it, and its topics in ROS. Nothing drives."""
-import math
 from pathlib import Path
 import tempfile
 
@@ -11,12 +10,10 @@ from launch.event_handlers import OnShutdown
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from micromouse_bringup.options import check_options
-from micromouse_core.maze import Heading, load_maze
+from micromouse_core.maze import load_maze, yaw_of
 from micromouse_gazebo.world import build_world
 import xacro
 import yaml
-
-YAWS = {Heading.E: 0.0, Heading.N: math.pi / 2, Heading.W: math.pi, Heading.S: -math.pi / 2}
 
 
 def share(package):
@@ -43,7 +40,7 @@ def spawn_mouse(maze, robot):
         package='ros_gz_sim', executable='create', output='screen', on_exit=check_spawn,
         arguments=['-world', 'maze', '-topic', 'robot_description', '-name', 'micromouse',
                    '-x', x, '-y', y, '-z', str(robot['wheel_radius']),
-                   '-Y', str(YAWS[maze.start_heading])])
+                   '-Y', str(yaw_of(maze.start_heading))])
 
 
 def start(context):
