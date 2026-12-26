@@ -20,4 +20,5 @@ setup(
     description='Maze model, algorithms and offline runner for LabRat, without ROS nodes.',
     license='MIT',
     extras_require={'test': ['pytest']},
+    entry_points={'console_scripts': ['solve = micromouse_core.solve:main']},
 )

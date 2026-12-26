@@ -26,4 +26,8 @@ date: 2026-12-26
 - The half-size robot also drove at a 2 ms step.
 - With both windows the simulation is slower than real time, and the number of walls hardly matters. The cause is not known; the server was not using a full core. Per the design this does not trigger approach A: `gui:=false` is the way out, and T-008 looks at it once more.
 
+**The `gpu_lidar` crash is not constant.** The design records a crash in 5 of 5 sequential runs on the AMD driver. Later on 2026-12-26 Gazebo's example world ran 3 times in a row on the same driver (`D3D12 (AMD Radeon(TM) Graphics)` in the OGRE log) without a crash and with full readings: headless, about 10 s each. What differed is not known, so the problem is not considered solved. The decision does not depend on it: the CPU lidar behaves the same in CI, in WSL2 and on machines without a graphics card.
+
+`MESA_LOADER_DRIVER_OVERRIDE=radeonsi`, often advised for AMD, does not help in WSL2: the card is reached through `d3d12`, and the override fell back to software rendering (`llvmpipe`).
+
 **Alternatives:** `gpu_lidar` with software rendering (works, but needs environment workarounds and an unproven CI setup); an own sensor node (approach A, more code).
