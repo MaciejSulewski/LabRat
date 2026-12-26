@@ -165,7 +165,7 @@ def test_reads_cells_and_walls():
 
 **Files:** Create `docs/guide/{what-is-micromouse,architecture,flood-fill,staying-centred,add-an-algorithm,add-a-robot,troubleshooting}.md`. Modify `README.md`, `docs/sources.md`, `docs/Home.md`.
 
-- [ ] **Step 1:** Write the guide. Flood fill has a worked example whose numbers come from the T-007 test. It says one search and return do not guarantee the shortest path; that real mice use separate infrared sensors; that windows slow the simulation, with the measured figure. Troubleshooting: RViz under Wayland, `gui:=false`, two launches at once mixing topics.
+- [ ] **Step 1:** Write the guide. Flood fill has a worked example whose numbers come from the T-007 test. It says one search and return do not guarantee the shortest path; that real mice use separate infrared sensors; that windows slow the simulation, with the measured figure. Troubleshooting: `GALLIUM_DRIVER=d3d12` to use the graphics card in WSL2 (tested on AMD only), RViz under Wayland, `gui:=false`, two launches at once mixing topics.
 - [ ] **Step 2:** README: what it is, quick start for Ubuntu 26.04 native or WSL2, launch options, guide links.
 - [ ] **Step 3:** Follow the README literally in a fresh `ros:lyrical` container or clean clone, and follow `add-an-algorithm` with a throwaway algorithm. `content-reviewer` checks facts and sources.
 
