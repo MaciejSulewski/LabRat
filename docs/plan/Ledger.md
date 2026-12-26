@@ -14,7 +14,7 @@ Rules:
 (max 3 open tasks)
 - [ ] T-005 `micromouse_core` with the maze model and three mazes, plus the colcon build and test gates in `scripts/verify.py` and the build dependencies in CI. Done when: `verify` builds and tests the package locally and in CI #agent #phase/1
 - [ ] T-007 Algorithms, mission and offline runner. Done when: `solve --all` prints 6 rows and only the wall follower on `island` does not finish. Needs T-005 #agent #phase/1
-- [ ] T-008 World generator, classic robot, bridge and launch file. Done when: the headless smoke test passes in `verify` and in CI. Needs T-005 #agent #phase/2
+- [ ] T-008 World generator, classic robot, bridge and launch file. Done when: the headless smoke test passes in `verify` and in CI. Needs T-007 #agent #phase/2
 
 ## Next
 - [ ] T-009 Messages and the `motion` node. Done when: the classic robot drives through `tiny` cell by cell within 15 mm of each centre. Needs T-008 #agent #phase/2

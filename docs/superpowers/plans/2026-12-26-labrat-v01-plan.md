@@ -20,8 +20,9 @@ Each task below is one ledger task, one branch and one PR. Commit after each ste
 - Cells are `(x, y)`, x to the east, y to the north, `(0, 0)` the south-west corner. The centre of a cell in the world is `((x + 0.5) * cell_size, (y + 0.5) * cell_size)`; yaw 0 is east. Metres and radians everywhere.
 - Cell size and all robot sizes come from the robot's parameter file, never from code.
 - Physics: DART with the `bullet` collision detector, 2 ms step. All walls in one static link, each wall `cell_size + wall_thickness` long so that corners close; no free-standing posts **[call]**.
+- Every `ament_python` package declares `extras_require={'test': ['pytest']}` in `setup.py`; without it colcon can skip its tests and still succeed.
 - Style: `ament_flake8`, 99 columns, single quotes. Plain names, short functions.
-- Headless Gazebo tests get their own `GZ_PARTITION` and `ROS_DOMAIN_ID` and a time limit.
+- All tests that start Gazebo live in `micromouse_bringup/test`, so they run one after another. They get their own `GZ_PARTITION` and `ROS_DOMAIN_ID` and a time limit.
 
 ## Review Focus
 
@@ -66,8 +67,8 @@ def test_reads_cells_and_walls():
 - [ ] **Step 2:** `python3 -m pytest micromouse_core/test` fails on the import.
 - [ ] **Step 3:** Implement `maze.py` and draw the three mazes. `simple` must be solvable by a left-hand wall follower; in `island` the goal must stand on a block of walls not connected to the outer wall, so a wall follower circles forever. T-007 proves both.
 - [ ] **Step 4:** Package tests pass.
-- [ ] **Step 5: Gates.** `verify.py` first runs `build` (`colcon build`), then `colcon-test` (`colcon test --return-code-on-test-failure`) together with the existing gates; a failed build skips `colcon-test` and is reported as a failure. The colcon bases are in the workspace root when the repository's parent folder is `src`, otherwise in the repository (as in CI); `--base-paths` is the repository only. `lint` also covers every folder holding a `package.xml`. In CI: `rosdep update && rosdep install --from-paths . --ignore-src -y` replaces the package list where possible, `timeout-minutes: 30`.
-- [ ] **Step 6:** Show each new gate failing once: a syntax error in `setup.py` (build), a wrong assertion (colcon-test). Restore, `verify: ok`.
+- [ ] **Step 5: Gates.** `verify.py` first runs `build` (`colcon build`), then `colcon-test` (`colcon test --return-code-on-test-failure`) together with the existing gates; a failed build skips `colcon-test` and is reported as a failure. `colcon-test` also fails when an `ament_python` package with a `test/` folder has no `pytest.xml` from this run with at least one test. The colcon bases are in the workspace root when the repository's parent folder is `src`, otherwise in the repository (as in CI); `--base-paths` is the repository only. `lint` also covers every folder holding a `package.xml`. In CI: `rosdep update && rosdep install --from-paths . --ignore-src -y` replaces the package list where possible, `timeout-minutes: 30`.
+- [ ] **Step 6:** Show each new gate failing once: a syntax error in `setup.py` (build), a wrong assertion (colcon-test), `extras_require` removed (colcon-test, missing results). Restore, `verify: ok`.
 
 ### T-007: Algorithms, mission and offline runner
 
@@ -85,7 +86,7 @@ def test_reads_cells_and_walls():
 
 **Decisions:** search and return move one cell at a time. The speed run calls the same algorithm on `known.known_only()` and joins equal headings into one `Move(fast=True)`. Flood fill recomputes distances on every call and prefers going straight on ties, then left, right, back. The wall follower looks only at the current cell: left, straight, right, back.
 
-- [ ] **Step 1: Failing tests.** Known maze: both sides updated; outer walls known; contradiction returned. Algorithms: flood fill values on a hand-made 3x3 known maze, written out as numbers; walled-in cell gives `None`. Mission: `flood_fill` ends `FINISHED` on all three mazes; `wall_follower` ends `FINISHED` at a goal cell on `tiny` and `simple` with no speed run, and `TIMEOUT` on `island`; flood fill's `speed_path` length equals a breadth-first search, written in the test, over `known.known_only()`; an algorithm returning a heading into a known wall, and one that raises, both give `AlgorithmError` with the algorithm's name; a spy algorithm confirms it only ever receives a `KnownMaze`.
+- [ ] **Step 1: Failing tests.** Known maze: both sides updated; outer walls known; contradiction returned. Algorithms: flood fill values on a hand-made 3x3 known maze, written out as numbers; walled-in cell gives `None`. Mission: `flood_fill` ends `FINISHED` on all three mazes; `wall_follower` ends `FINISHED` at a goal cell on `tiny` and `simple` with no speed run, and `TIMEOUT` on `island`; flood fill's `speed_path` length equals a breadth-first search, written in the test, over `known.known_only()`; an algorithm returning a heading into a known wall, and one that raises, both give `AlgorithmError` with the algorithm's name; a spy algorithm checks on every call that each wall is `UNKNOWN` unless it is an outer wall or belongs to a visited cell.
 - [ ] **Step 2:** Tests fail on the import.
 - [ ] **Step 3:** Implement. `solve` ends a phase after `4 * width * height` moves with `TIMEOUT`: a wall follower that has been in every cell with every heading can only repeat itself.
 - [ ] **Step 4: Command line.** `solve --maze NAME --algorithm NAME` prints the maze in the file format with the path as `*`, then search moves, cells visited, path length. `--all` prints one row per maze and algorithm, "did not finish" for a `TIMEOUT`. Unknown names exit 2 and list the valid ones. Test both through `main(argv)` with `capsys`.
@@ -94,32 +95,33 @@ def test_reads_cells_and_walls():
 ### T-008: World, classic robot and launch
 
 **Files:**
-- Create: `micromouse_description/` (`urdf/micromouse.urdf.xacro`, `config/classic.yaml`), `micromouse_gazebo/` (`micromouse_gazebo/world.py`, `config/bridge.yaml`, `test/test_world.py`), `micromouse_bringup/` (`launch/sim.launch.py`, `micromouse_bringup/options.py`, `test/test_options.py`, `test/test_sim_smoke.py`)
+- Create: `micromouse_description/` (`urdf/micromouse.urdf.xacro`, `config/classic.yaml`), `micromouse_gazebo/` (`micromouse_gazebo/world.py`, `config/bridge.yaml`, `test/test_world.py`), `micromouse_bringup/` (`launch/{gazebo,sim}.launch.py`, `micromouse_bringup/options.py`, `test/test_options.py`, `test/test_sim_smoke.py`)
 - Modify: `docs/sources.md`
 
 **Interfaces:**
 - Consumes: `Maze.walls()`, `load_maze`, `maze_names`, `algorithm_names`.
 - `build_world(maze: Maze, robot: dict) -> str` (SDF). `robot` is the `robot:` part of the robot file.
-- `config/<robot>.yaml`: `robot:` with `cell_size, wall_thickness, wall_height, body_length, body_width, wheel_radius, wheel_separation, wheel_radius_error, lidar_x`, and `motion:` with the parameters of T-009. Classic: 0.18, 0.012, 0.05, 0.10, 0.08.
+- `config/<robot>.yaml`: `robot:` with `cell_size, wall_thickness, wall_height, body_length, body_width, wheel_radius, wheel_separation, wheel_radius_error, lidar_x, lidar_noise, gyro_noise`, and `motion:` with the parameters of T-009. Classic: 0.18, 0.012, 0.05, 0.10, 0.08.
+- `gazebo.launch.py`: world, robot, bridge and `robot_state_publisher`, nothing that drives. `sim.launch.py` includes it and adds the rest. Tests start `gazebo.launch.py` plus only the nodes they need, so later nodes do not compete for `/cmd_vel` or `/move`.
 - `check_options(maze, robot, algorithm) -> None`, raises `ValueError` listing the valid names.
-- Topics: `/scan` (5 beams, -90 to +90 degrees, 50 Hz), `/imu` (100 Hz), `/odom` (wheels), `/cmd_vel`, `/ground_truth` (Gazebo's odometry publisher, world frame), `/clock`.
+- Topics: `/scan` (5 beams, -90 to +90 degrees, 50 Hz), `/imu` (100 Hz), `/odom` (wheels), `/cmd_vel`, `/ground_truth` (Gazebo's odometry publisher, world frame), `/joint_states` (wheels, from Gazebo's joint state publisher), `/clock`.
 
 **Decisions [call]:** the IMU publishes no orientation (`enable_orientation` false), because Gazebo's would be the true heading; `motion` integrates the noisy turn rate. The wheel error is a `wheel_radius` in the diff-drive plugin that differs from the real one by `wheel_radius_error` (0.02). The Gazebo server and window are separate processes, so `gui:=false` drops only the window. `QT_QPA_PLATFORM=xcb` is set for the RViz process only, and only when `WAYLAND_DISPLAY` is set.
 
-- [ ] **Step 1: Failing world tests:** for `tiny` with cell sizes 0.18 and 0.09, the number of collisions in the `maze` link equals `len(maze.walls())`; the wall north of `(0, 0)` is centred at `(cell/2, cell)`; all walls sit in one link; the collision detector is `bullet`. Options: each unknown name raises and lists the valid ones.
+- [ ] **Step 1: Failing world tests:** for `tiny` with cell sizes 0.18 and 0.09, the number of collisions in the `maze` link equals `len(maze.walls())`; the wall north of `(0, 0)` is centred at `(cell/2, cell)`; all walls sit in one link; the collision detector is `bullet`. The expanded xacro contains the `lidar_noise` and `gyro_noise` values of `classic.yaml`, both above zero. Options: each unknown name raises and lists the valid ones.
 - [ ] **Step 2:** Implement `world.py`, the xacro, the bridge file, `options.py`. Check contest cell and wall sizes against public rules and add the rows to `docs/sources.md`.
-- [ ] **Step 3: Launch** with `maze` (`simple`), `robot` (`classic`), `algorithm` (`flood_fill`), `gui` (true), `rviz` (true), `seed` (0, passed to `gz sim --seed`). The world goes to a temporary file. A dead server ends the launch.
-- [ ] **Step 4: Smoke test** (`launch_testing`, `tiny`, `gui:=false rviz:=false`): within 60 s `/scan` has 5 ranges with the side beams within 20 mm of `(cell_size - wall_thickness) / 2`; after 1 s of `/cmd_vel` forward, `/ground_truth` moved and `/odom` differs from it; after shutdown no process with the test's `GZ_PARTITION` in `/proc/*/environ` is left.
+- [ ] **Step 3: Launch** with `maze` (`simple`), `robot` (`classic`), `algorithm` (`flood_fill`), `gui` (true), `rviz` (true), `seed` (1, passed to `gz sim --seed`; check that the same seed repeats the noise, and drop the option if it does not). The world goes to a temporary file. A dead server ends the launch.
+- [ ] **Step 4: Smoke test** (`launch_testing`, `gazebo.launch.py`, `tiny`, no window): within 60 s `/scan` has 5 ranges with the side beams within 20 mm of `(cell_size - wall_thickness) / 2`; after about 0.3 m of driving forward, the distance on `/odom` divided by the distance on `/ground_truth`, each from its own first sample and at equal time stamps, shows the wheel error (above 1.01; shown failing with `wheel_radius_error` 0, and the bound adjusted if slip alone reaches it); after shutdown no process with the test's `GZ_PARTITION` in `/proc/*/environ` is left.
 - [ ] **Step 5:** Run with both windows; write the speed into the session note. If below 0.9, spend at most one hour on it (sensor rate, broadcaster rate, step), then leave it documented.
 
 ### T-009: Messages and the `motion` node
 
 **Files:**
-- Create: `micromouse_msgs/` (`action/Move.action`, `msg/Walls.msg`), `micromouse_control/` (`micromouse_control/{sensing,motion}.py`, `test/{test_sensing,test_motion}.py`)
+- Create: `micromouse_msgs/` (`action/Move.action`, `msg/Walls.msg`), `micromouse_control/` (`micromouse_control/{sensing,motion}.py`, `test/{test_sensing,test_motion}.py`), `micromouse_bringup/test/test_driving.py`
 - Modify: `micromouse_description/config/classic.yaml` (`motion:`), `micromouse_bringup/launch/sim.launch.py`
 
 **Interfaces:**
-- `Move.action`: goal `uint8 heading` (values of `Heading`), `uint8 cells`, `bool fast`; result `bool success`, `uint8 x`, `uint8 y`; feedback `uint8 x`, `uint8 y`. `Walls.msg`: `std_msgs/Header header`, `uint8 x`, `uint8 y`, `uint8[4] walls` (index `Heading`, values of `Wall`).
+- `Move.action`: goal `uint8 heading` (values of `Heading`), `uint8 cells`, `bool fast`; result `bool success`, `uint8 x`, `uint8 y`; feedback `uint8 x`, `uint8 y`. The robot first turns to `heading`, then drives `cells` cells; 0 cells is a turn only. `Walls.msg`: `std_msgs/Header header`, `uint8 x`, `uint8 y`, `uint8[4] walls` (index `Heading`, values of `Wall`).
 - `motion` serves `/move`, publishes `/walls` (reliable, transient local) once at the start and at the end of each move, before the result, and the transform `map` to `base_link` from its own estimate. Parameters: `start_x, start_y, start_heading`, sizes from the robot file, `search_speed, fast_speed, acceleration, turn_speed`, gains, `stuck_time` (3.0).
 - Pure functions in `sensing.py`: `walls_from_scan(ranges, heading, cell_size, wall_thickness, lidar_x) -> dict[Heading, Wall]` (the side behind stays `UNKNOWN`); `side_offset(ranges, cell_size, wall_thickness) -> float | None` (metres left of centre, None without a side wall); `front_error(ranges, cell_size, wall_thickness, lidar_x) -> float | None`; `speed_at(distance_done, distance_total, top_speed, acceleration) -> float`.
 
@@ -129,12 +131,12 @@ def test_reads_cells_and_walls():
 - [ ] **Step 2:** Implement `sensing.py`; tests pass.
 - [ ] **Step 3: Failing node tests** with fake `/scan`, `/imu`, `/odom` and `/clock`: odometry that stands still fails the move after 3 simulated seconds with zero `/cmd_vel`; the same with the clock at a tenth of real speed does not fail early; no `/scan` for 5 real seconds logs an error naming `/scan`.
 - [ ] **Step 4:** Implement `motion.py`: control on each scan, action server in a reentrant callback group with a multi-threaded executor, no sleeping in callbacks.
-- [ ] **Step 5: In Gazebo**, `tiny`, headless: drive its flood fill route by hand-written `Move` goals; the true pose is within 15 mm and 5 degrees of the cell centre after each. Keep it as a launch test.
+- [ ] **Step 5: In Gazebo**, `tiny`, headless: drive its flood fill route by hand-written `Move` goals; the true pose is within 15 mm and 5 degrees of the cell centre after each. Keep it as `test_driving.py` (`gazebo.launch.py` plus `motion`).
 
 ### T-010: `navigator`, `referee`, RViz and the end-to-end test
 
 **Files:**
-- Create: `micromouse_msgs/msg/{KnownMaze,RunResult}.msg`, `micromouse_control/micromouse_control/{navigator,referee,markers}.py`, `micromouse_bringup/config/sim.rviz`, tests `test_referee.py`, `test_markers.py`, `micromouse_bringup/test/test_end_to_end.py`
+- Create: `micromouse_msgs/msg/{KnownMaze,RunResult}.msg`, `micromouse_control/micromouse_control/{navigator,referee,markers}.py`, `micromouse_bringup/config/sim.rviz`, tests `test_navigator.py`, `test_referee.py`, `test_markers.py`, `micromouse_bringup/test/test_end_to_end.py`
 - Modify: `micromouse_bringup/launch/sim.launch.py`
 
 **Interfaces:**
@@ -143,9 +145,9 @@ def test_reads_cells_and_walls():
 - `navigator` parameters: `width, height, start_x, start_y, start_heading, goal_x[], goal_y[], algorithm, time_limit` (600 s). It publishes `/known_maze` (transient local) and `/known_maze_markers`.
 - `RunClock(start, goals)` in `referee.py`, plain Python: `update(time: float, cell: Cell)`; attributes `search_time, speed_run_time`.
 
-**Decisions [call]:** `navigator` owns the time limit, so nothing the referee publishes affects driving. When the navigator's phase says the run is over, the referee prints the result; if the phase is `FINISHED` but the true pose never entered the goal in a run, the outcome is `LOST`. The launch computes the start facts from the maze and passes only those to `navigator`.
+**Decisions [call]:** `navigator` owns the time limit, so nothing the referee publishes affects driving. When the navigator's phase says the run is over, the referee prints the result; if the phase is `FINISHED` but the true pose never entered the goal in a run, the outcome is `LOST`. The two topics may arrive in any order, so `navigator` calls `Mission.sense()` only when it has both the `Move` result and a `Walls` message for the reached cell that is newer than the goal it sent; if that takes more than 3 simulated seconds the run ends `STUCK` with an error. It logs a warning for each contradiction `sense()` returns. The launch computes the start facts from the maze and passes only those to `navigator`.
 
-- [ ] **Step 1: Failing tests.** `RunClock`: from a list of `(time, cell)`, search time runs from first leaving the start to entering a goal, speed run time from leaving the start again; a run that never enters the goal leaves both None. Markers: one line per known wall, one text per cell value.
+- [ ] **Step 1: Failing tests.** `RunClock`: from a list of `(time, cell)`, search time runs from first leaving the start to entering a goal, speed run time from leaving the start again; a run that never enters the goal leaves both None. Markers: one line per known wall, one text per cell value. Navigator, with a fake `/move` server: the result arriving before `/walls` still uses the new walls; missing `/walls` ends `STUCK`; a contradicting wall logs a warning.
 - [ ] **Step 2:** Implement the three modules and the RViz configuration (grid, markers, robot, `map` frame).
 - [ ] **Step 3: End-to-end test:** headless `tiny`, `classic`, `flood_fill`; `/run_result` within 180 s has outcome `FINISHED` and both times above zero; only `referee` subscribes to `/ground_truth` (`get_subscriptions_info_by_topic`); no parameter of `navigator` or `motion` contains a maze name or path.
 - [ ] **Step 4:** Show it failing with `fast_speed` 0, restore. Run it 5 times in a row; all pass.
@@ -153,7 +155,7 @@ def test_reads_cells_and_walls():
 
 ### T-011: The `half` robot
 
-**Files:** Create `micromouse_description/config/half.yaml`. Modify `sim.launch.py` only if a size turns out hard-coded; extend `test_world.py` and the T-009 driving test to both robots.
+**Files:** Create `micromouse_description/config/half.yaml`. Modify `sim.launch.py` only if a size turns out hard-coded; extend `test_world.py` and `test_driving.py` to both robots.
 
 - [ ] **Step 1:** The driving test, parametrized over robots, fails for `half` (unknown robot).
 - [ ] **Step 2:** Add `half.yaml`: 0.09, 0.006, 0.025, 0.05, 0.04, and its own speeds and gains. Tolerance 8 mm and 5 degrees. If 2 ms is unstable, add `physics_step` to the robot files.
