@@ -39,7 +39,7 @@ Rules for Claude Code in this repository. Project description, design and status
 ## ROS 2 and Gazebo
 
 - The workspace root is `~/ros2_ws`; run `colcon` there, never two builds at once.
-- The `gpu_lidar` sensor crashes the Gazebo server on this machine's AMD driver. Run a server with sensors with software rendering: `env -u MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 gz sim -s ...`.
+- Use the CPU lidar ([[ADR-002 CPU lidar]]). The `gpu_lidar` sensor crashes the Gazebo server on this machine's AMD driver. If a server ever has to render, use software rendering: `env -u MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 gz sim -s ...`.
 - Give every headless test run its own `GZ_PARTITION` and `ROS_DOMAIN_ID`, a time limit, and stop only processes it started.
 
 ## Git

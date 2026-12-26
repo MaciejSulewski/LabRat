@@ -2,9 +2,19 @@
 
 LabRat simulates micromouse robots: they explore an unknown maze, find the goal, return and race. The owner wants to learn about micromouse, about ROS 2 and about working with Claude, and to have a polished project to show.
 
-The design of v0.1 is approved: [[2026-12-26-labrat-design]]. Its implementation plan, the phases and the full code map come with T-004 in [[Ledger]].
+The design of v0.1 is approved: [[2026-12-26-labrat-design]]. It is built from [[2026-12-26-labrat-v01-plan]], task by task in [[Ledger]].
+
+## Phases
+
+- **0:** setup, design, plan.
+- **1:** the maze model, algorithms and offline runner, no ROS needed.
+- **2:** the simulated robot: world, motion, navigation, a complete run.
+- **3:** second robot, guide, release v0.1.
+- **later:** Docker image, maze import and editor, more robots and algorithms.
 
 ## Code map
+
+The `micromouse_*` packages are planned; each appears with its task.
 
 ```
 LabRat/                 cloned into ~/ros2_ws/src
@@ -13,4 +23,10 @@ LabRat/                 cloned into ~/ros2_ws/src
   docs/                 this vault
   scripts/verify.py     every gate; CI runs the same script
   scripts/check_ledger.py
+  micromouse_core/         mazes, algorithms, mission, offline runner (no ROS)
+  micromouse_msgs/         messages and the Move action
+  micromouse_description/  robot model, one parameter file per robot
+  micromouse_gazebo/       maze to Gazebo world, bridge
+  micromouse_control/      motion, navigator, referee
+  micromouse_bringup/      launch file, RViz, end-to-end test
 ```

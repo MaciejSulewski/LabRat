@@ -12,10 +12,17 @@ Rules:
 
 ## Now
 (max 3 open tasks)
+- [ ] T-005 `micromouse_core` with the maze model and three mazes, plus the colcon build and test gates in `scripts/verify.py` and the build dependencies in CI. Done when: `verify` builds and tests the package locally and in CI #agent #phase/1
+- [ ] T-007 Algorithms, mission and offline runner. Done when: `solve --all` prints 6 rows and only the wall follower on `island` does not finish. Needs T-005 #agent #phase/1
+- [ ] T-008 World generator, classic robot, bridge and launch file. Done when: the headless smoke test passes in `verify` and in CI. Needs T-005 #agent #phase/2
 
 ## Next
-- [ ] T-004 Plan v0.1 from the approved design and add its tasks here. #agent #phase/0
-- [ ] T-005 Add the colcon build and test gates to `scripts/verify.py` and the build dependencies to CI, together with the first package #agent #phase/1
+- [ ] T-009 Messages and the `motion` node. Done when: the classic robot drives through `tiny` cell by cell within 15 mm of each centre. Needs T-008 #agent #phase/2
+- [ ] T-010 `navigator`, `referee`, RViz and the end-to-end test. Done when: a headless run on `tiny` finishes with a speed run, in `verify` and in CI. Needs T-007, T-009 #agent #phase/2
+- [ ] T-011 The `half` robot. Done when: all four robot and algorithm combinations are recorded on `simple`. Needs T-010 #agent #phase/3
+- [ ] T-012 README and guide. Done when: the README steps work from a fresh clone and the content review is clean. Needs T-011 #agent #phase/3
+- [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
+- [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
 
 ### Later versions
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
