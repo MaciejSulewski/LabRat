@@ -1,0 +1,294 @@
+"""The motion node against a fake robot with perfect wheels, on one executor."""
+import math
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+# colcon runs the tests of other packages at the same time. Those use domains 1 to 100.
+os.environ['ROS_DOMAIN_ID'] = '101'
+
+from ament_index_python.packages import get_package_share_directory  # noqa: E402
+from geometry_msgs.msg import Twist  # noqa: E402
+from micromouse_control.motion import Motion  # noqa: E402
+from micromouse_control.pose import angle_between  # noqa: E402
+from micromouse_core.known_maze import Wall  # noqa: E402
+from micromouse_core.maze import Heading, yaw_of  # noqa: E402
+from micromouse_msgs.action import Move  # noqa: E402
+from micromouse_msgs.msg import Walls  # noqa: E402
+from nav_msgs.msg import Odometry  # noqa: E402
+import pytest  # noqa: E402
+from rcl_interfaces.msg import Log  # noqa: E402
+import rclpy  # noqa: E402
+from rclpy.action import ActionClient  # noqa: E402
+from rclpy.executors import SingleThreadedExecutor  # noqa: E402
+from rclpy.node import Node  # noqa: E402
+from rclpy.parameter import Parameter  # noqa: E402
+from rclpy.qos import DurabilityPolicy, QoSProfile  # noqa: E402
+from rclpy.time import Time  # noqa: E402
+from sensor_msgs.msg import Imu, LaserScan  # noqa: E402
+from tf2_msgs.msg import TFMessage  # noqa: E402
+import yaml  # noqa: E402
+
+CONFIG = yaml.safe_load((Path(get_package_share_directory('micromouse_description'))
+                         / 'config' / 'classic.yaml').read_text())
+PARAMETERS = {'start_x': 0, 'start_y': 0, 'start_heading': int(Heading.N), **CONFIG['motion'],
+              **{name: CONFIG['robot'][name]
+                 for name in ('cell_size', 'wall_thickness', 'lidar_x')}}
+PERIOD = 0.02
+LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+# Walls left and right of the mouse, nothing ahead.
+CORRIDOR = [0.084, math.inf, math.inf, math.inf, 0.084]
+CORRIDOR_NORTH = [Wall.OPEN, Wall.WALL, Wall.UNKNOWN, Wall.WALL]
+
+
+class FakeRobot(Node):
+
+    def __init__(self):
+        super().__init__('fake_robot')
+        self.x, self.y, self.yaw = 0.09, 0.09, math.pi / 2
+        self.stamp = 1.0
+        self.time_scale = 1.0
+        self.frozen = False
+        self.silent = set()
+        self.ranges = lambda: CORRIDOR
+        self.speeds = [(0.0, 0.0)]
+        self.walls, self.speeds_at_walls = [], []
+        self.transforms, self.errors, self.feedback = [], [], []
+        self.senders = {'/scan': self.create_publisher(LaserScan, '/scan', 10),
+                        '/imu': self.create_publisher(Imu, '/imu', 10),
+                        '/odom': self.create_publisher(Odometry, '/odom', 10)}
+        self.create_subscription(Twist, '/cmd_vel', self.on_speed, 10)
+        self.create_subscription(Walls, '/walls', self.on_walls, LATCHED)
+        self.create_subscription(TFMessage, '/tf', self.on_transform, 10)
+        self.create_subscription(Log, '/rosout', self.on_log, 100)
+        self.client = ActionClient(self, Move, '/move')
+        self.create_timer(PERIOD, self.tick)
+
+    def on_speed(self, speed):
+        self.speeds.append((speed.linear.x, speed.angular.z))
+
+    def on_walls(self, walls):
+        self.walls.append(walls)
+        self.speeds_at_walls.append(self.speeds[-1])
+
+    def on_transform(self, message):
+        self.transforms.extend(message.transforms)
+
+    def on_log(self, log):
+        if log.level >= 40:
+            self.errors.append(log.msg)
+
+    def tick(self):
+        duration = PERIOD * self.time_scale
+        self.stamp += duration
+        speed, turn = (0.0, 0.0) if self.frozen else self.speeds[-1]
+        self.yaw += turn * duration
+        self.x += speed * duration * math.cos(self.yaw)
+        self.y += speed * duration * math.sin(self.yaw)
+        imu = Imu()
+        imu.angular_velocity.z = turn
+        self.send('/imu', imu)
+        self.send('/odom', self.odometry())
+        self.send('/scan', LaserScan(ranges=self.ranges()))
+
+    def odometry(self):
+        """Return the pose in a frame that begins at the start, looking along its x."""
+        odometry = Odometry()
+        odometry.pose.pose.position.x = self.y - 0.09
+        odometry.pose.pose.position.y = 0.09 - self.x
+        yaw = self.yaw - math.pi / 2
+        odometry.pose.pose.orientation.z = math.sin(yaw / 2)
+        odometry.pose.pose.orientation.w = math.cos(yaw / 2)
+        return odometry
+
+    def send(self, topic, message):
+        message.header.stamp = Time(seconds=self.stamp).to_msg()
+        if topic not in self.silent:
+            self.senders[topic].publish(message)
+
+    def spin_until(self, condition, limit):
+        end = time.monotonic() + limit
+        while not condition():
+            if time.monotonic() > end:
+                return False
+            self.executor.spin_once(timeout_sec=0.05)
+        return True
+
+    def send_goal(self, heading, cells):
+        assert self.spin_until(self.client.server_is_ready, 5)
+        goal = Move.Goal(heading=heading, cells=cells)
+        sent = self.client.send_goal_async(
+            goal, lambda message: self.feedback.append((message.feedback.x, message.feedback.y)))
+        assert self.spin_until(sent.done, 5)
+        return sent.result()
+
+    def start_move(self, heading, cells):
+        goal = self.send_goal(heading, cells)
+        assert goal.accepted
+        return goal.get_result_async()
+
+    def finish(self, move, limit=5):
+        """Return (success, x, y) and take in what is still on its way."""
+        assert self.spin_until(move.done, limit)
+        self.spin_until(lambda: False, 0.2)
+        result = move.result().result
+        return result.success, result.x, result.y
+
+    def cells_with_walls(self):
+        return [(walls.x, walls.y) for walls in self.walls]
+
+
+@pytest.fixture
+def robot():
+    """Return the fake robot; no motion node runs yet."""
+    with rclpy.init():
+        executor = SingleThreadedExecutor()
+        fake = FakeRobot()
+        executor.add_node(fake)
+        yield fake
+        nodes = executor.get_nodes()
+        # First the executor: it still holds the timers of the nodes.
+        executor.shutdown()
+        for node in nodes:
+            node.destroy_node()
+
+
+@pytest.fixture
+def mouse(robot):
+    """Return the fake robot with the motion node on the same executor."""
+    robot.executor.add_node(Motion(parameter_overrides=[
+        Parameter(name, value=value) for name, value in PARAMETERS.items()]))
+    return robot
+
+
+def test_start_walls_arrive_before_any_goal_and_for_a_late_subscriber(mouse):
+    assert mouse.spin_until(lambda: mouse.walls, 5)
+    late = []
+    mouse.create_subscription(Walls, '/walls', late.append, LATCHED)
+    assert mouse.spin_until(lambda: late, 5)
+    assert mouse.walls == late
+    assert (late[0].x, late[0].y, list(late[0].walls)) == (0, 0, CORRIDOR_NORTH)
+
+
+def test_start_walls_wait_for_all_sensors(mouse):
+    mouse.silent = {'/imu'}
+    assert not mouse.spin_until(lambda: mouse.walls, 1)
+    mouse.silent = {'/odom'}
+    assert mouse.spin_until(lambda: mouse.transforms, 5)
+    assert not mouse.walls
+
+
+def test_one_cell_north(mouse):
+    events = []
+    assert mouse.spin_until(lambda: mouse.walls, 5)
+    mouse.create_subscription(Walls, '/walls', lambda walls: events.append(walls.y), 10)
+    move = mouse.start_move(Heading.N, 1)
+    move.add_done_callback(lambda _: events.append('result'))
+    assert mouse.finish(move) == (True, 0, 1)
+    assert events == [1, 'result']
+    assert mouse.cells_with_walls() == [(0, 0), (0, 1)]
+    assert list(mouse.walls[-1].walls) == CORRIDOR_NORTH
+    # The mouse was told to stop before the walls went out, and stays stopped.
+    assert mouse.speeds_at_walls[-1] == mouse.speeds[-1] == (0.0, 0.0)
+    assert mouse.feedback == [(0, 1)]
+    assert (mouse.x, mouse.y) == pytest.approx((0.09, 0.27), abs=0.004)
+    assert max(speed for speed, _ in mouse.speeds) <= CONFIG['motion']['search_speed']
+
+
+def test_transform_is_the_pose_at_the_scan(mouse):
+    assert mouse.finish(mouse.start_move(Heading.N, 1))[0]
+    # The mouse stands still, so its pose at any later scan is where it is now.
+    transform = mouse.transforms[-1]
+    assert (transform.header.frame_id, transform.child_frame_id) == ('map', 'base_link')
+    place, rotation = transform.transform.translation, transform.transform.rotation
+    assert (place.x, place.y) == pytest.approx((mouse.x, mouse.y), abs=0.002)
+    assert 2 * math.atan2(rotation.z, rotation.w) == pytest.approx(mouse.yaw, abs=0.01)
+    ticks = (Time.from_msg(transform.header.stamp).nanoseconds / 1e9 - 1.0) / PERIOD
+    assert ticks == pytest.approx(round(ticks), abs=1e-3)
+
+
+def test_turn_only_keeps_the_cell(mouse):
+    assert mouse.finish(mouse.start_move(Heading.S, 0)) == (True, 0, 0)
+    assert abs(angle_between(yaw_of(Heading.S), mouse.yaw)) < 0.02
+    assert (mouse.x, mouse.y) == (0.09, 0.09)
+    assert list(mouse.walls[-1].walls) == [Wall.UNKNOWN, Wall.WALL, Wall.OPEN, Wall.WALL]
+
+
+@pytest.mark.parametrize('heading, cells', [(Heading.N, 1), (Heading.S, 0)])
+def test_a_stuck_mouse_gives_up(mouse, heading, cells):
+    mouse.frozen = True
+    assert mouse.spin_until(lambda: mouse.walls, 5)
+    move = mouse.start_move(heading, cells)
+    assert mouse.spin_until(lambda: any(mouse.speeds[-1]), 5)
+    start = mouse.stamp
+    assert mouse.spin_until(move.done, 10)
+    assert 2.9 < mouse.stamp - start < 3.5
+    assert mouse.finish(move) == (False, 0, 0)
+    assert mouse.speeds[-1] == (0.0, 0.0)
+    assert mouse.cells_with_walls() == [(0, 0)]
+
+
+def test_a_slow_simulation_is_not_stuck(mouse):
+    mouse.frozen = True
+    mouse.time_scale = 0.1
+    move = mouse.start_move(Heading.N, 1)
+    assert not mouse.spin_until(move.done, 5)
+    assert any(mouse.speeds[-1])
+
+
+def test_a_wall_in_the_way_fails_at_once(mouse):
+    mouse.ranges = lambda: [0.084, math.inf, 0.039, math.inf, 0.084]
+    assert mouse.finish(mouse.start_move(Heading.N, 1), 2) == (False, 0, 0)
+    assert max(speed for speed, _ in mouse.speeds) == 0.0
+    assert mouse.speeds[-1] == (0.0, 0.0)
+    assert mouse.cells_with_walls() == [(0, 0)]
+
+
+def test_silent_sensors_are_named_once(mouse):
+    topics = ['/scan', '/imu', '/odom']
+    mouse.silent = set(topics)
+    assert mouse.spin_until(lambda: len(mouse.errors) >= 3, 7)
+    mouse.spin_until(lambda: False, 1.5)
+    assert [sum(topic in error for error in mouse.errors) for topic in topics] == [1, 1, 1]
+
+
+@pytest.mark.parametrize('topic', ['/scan', '/imu', '/odom'])
+def test_a_sensor_lost_on_the_way_stops_the_mouse(mouse, topic):
+    move = mouse.start_move(Heading.N, 20)
+    assert mouse.spin_until(lambda: mouse.speeds[-1][0] > 0.2, 5)
+    mouse.silent = {topic}
+    success, _, _ = mouse.finish(move, 7)
+    assert not success
+    assert mouse.speeds[-1] == (0.0, 0.0)
+
+
+def test_bad_goals_do_not_disturb_the_move(mouse):
+    move = mouse.start_move(Heading.N, 1)
+    assert not mouse.send_goal(Heading.S, 1).accepted
+    assert not move.done()
+    assert mouse.finish(move) == (True, 0, 1)
+    assert not mouse.send_goal(4, 0).accepted
+    assert mouse.finish(mouse.start_move(Heading.N, 1)) == (True, 0, 2)
+
+
+def test_ctrl_c_ends_without_a_traceback(robot):
+    options = [option for name, value in PARAMETERS.items()
+               for option in ('-p', f'{name}:={value}')]
+    process = subprocess.Popen(
+        [sys.executable, '-c', 'from micromouse_control.motion import main; main()',
+         '--ros-args', *options], stderr=subprocess.PIPE, text=True)
+    try:
+        # A goal can get lost before both processes know each other; /walls shows they do.
+        assert robot.spin_until(lambda: robot.walls, 10)
+        # In the middle of a move, so that a callback is waiting.
+        robot.start_move(Heading.N, 20)
+        assert robot.spin_until(lambda: robot.speeds[-1][0] > 0.2, 5)
+        process.send_signal(signal.SIGINT)
+        errors = process.communicate(timeout=10)[1]
+    finally:
+        process.kill()
+    assert process.returncode == 0
+    assert 'Traceback' not in errors and 'Warning' not in errors

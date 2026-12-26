@@ -17,4 +17,5 @@ setup(
     description='Motion control of LabRat.',
     license='MIT',
     extras_require={'test': ['pytest']},
+    entry_points={'console_scripts': ['motion = micromouse_control.motion:main']},
 )
