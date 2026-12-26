@@ -14,7 +14,7 @@ The design of v0.1 is approved: [[2026-12-26-labrat-design]]. It is built from [
 
 ## Code map
 
-`micromouse_core` holds the maze model so far. The other `micromouse_*` packages are planned; each appears with its task.
+`micromouse_core` is complete for v0.1. The other `micromouse_*` packages are planned; each appears with its task.
 
 ```
 LabRat/                 cloned into ~/ros2_ws/src
