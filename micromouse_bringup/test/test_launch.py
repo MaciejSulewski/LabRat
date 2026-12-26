@@ -1,8 +1,9 @@
-"""The launch files: wrong names, the windows, Ctrl+C, a dead server and no mouse."""
+"""The launch files: wrong names, windows, Ctrl+C, a dead process and no mouse."""
 from contextlib import contextmanager
 import importlib.util
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import tempfile
@@ -99,6 +100,21 @@ def test_failed_spawn_ends_the_launch(tmp_path):
         assert processes_in(partition) == {}
 
 
+def test_dead_navigator_ends_the_launch(tmp_path):
+    partition = f'labrat-{os.getpid()}-dead-navigator'
+    with ros2_launch(partition, tmp_path, 'sim.launch.py', 'maze:=tiny',
+                     'gui:=false', 'rviz:=false') as (process, log):
+        # Printed by the navigator once all the nodes work together.
+        wait_for('phase SEARCH', log)
+        [navigator] = [pid for pid, command in processes_in(partition).items()
+                       if 'micromouse_control/navigator' in command]
+        os.kill(navigator, signal.SIGKILL)
+        process.wait(30)
+        # The first such line is the cause; the others follow as the launch stops them.
+        assert re.search(r'process\[(\w+)-\d+\] was required', read(log))[1] == 'navigator'
+        assert processes_in(partition) == {}
+
+
 def windows(monkeypatch, gui, rviz, wayland):
     """Return the commands of the windows sim.launch.py would open."""
     if wayland:
@@ -133,3 +149,10 @@ def test_only_rviz_is_moved_to_x11_and_only_under_wayland(monkeypatch):
     assert under_wayland['rviz2'][1] == {'QT_QPA_PLATFORM': 'xcb'}
     assert under_wayland['gz'] == (['gz', 'sim', '-g'], {})
     assert windows(monkeypatch, 'true', 'true', False)['rviz2'][1] == {}
+
+
+def test_rviz_shows_the_installed_view(monkeypatch):
+    command = windows(monkeypatch, 'false', 'true', False)['rviz2'][0]
+    view = Path(command[command.index('-d') + 1])
+    assert view == LAUNCH.parent / 'config' / 'sim.rviz'
+    assert view.is_file()
