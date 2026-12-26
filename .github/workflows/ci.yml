@@ -12,12 +12,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container: ros:lyrical
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - run: apt-get update && apt-get install -y python3-pytest ros-lyrical-ament-flake8
+      # Every dependency, pytest and ament_flake8 included, comes from the package.xml files.
+      - run: apt-get update && rosdep update && rosdep install --from-paths . --ignore-src -y
       # The same gates as on a developer machine.
       - run: source /opt/ros/lyrical/setup.bash && python3 scripts/verify.py
