@@ -4,12 +4,11 @@ robot:
   cell_size: 0.18
   wall_thickness: 0.012
   wall_height: 0.05
-  # The mouse itself. A wheel touches as a ball of wheel_radius, so with
-  # wheel_separation + 2 * wheel_radius = body_width nothing sticks out.
+  # The mouse itself. The wheels are inside body_width: the model puts their centres
+  # body_width - 2 * wheel_radius apart.
   body_length: 0.10
   body_width: 0.08
   wheel_radius: 0.016
-  wheel_separation: 0.048
   # Odometry believes the wheels are this much larger than they are: 0.02 is 2 %.
   wheel_radius_error: 0.02
   # How far the distance sensor sits ahead of the wheel axle.

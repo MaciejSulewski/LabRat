@@ -58,11 +58,42 @@ def test_physics_is_dart_with_the_bullet_detector_and_a_2_ms_step():
     assert float(physics.findtext('max_step_size')) == 0.002
 
 
-def test_robot_description_carries_the_noise_and_the_wheel_error():
-    robot_file = DESCRIPTION / 'config' / 'classic.yaml'
-    urdf = ElementTree.fromstring(xacro.process_file(
+def expand(robot_file):
+    return ElementTree.fromstring(xacro.process_file(
         str(DESCRIPTION / 'urdf' / 'micromouse.urdf.xacro'),
         mappings={'robot_file': str(robot_file)}).toxml())
+
+
+def collision_edges(urdf):
+    """Return the y of both sides of every collision shape, seen from base_link."""
+    joints = {joint.find('child').get('link'): origin_y(joint) for joint in urdf.findall('joint')}
+    edges = []
+    for link in urdf.findall('link'):
+        for collision in link.findall('collision'):
+            y = joints.get(link.get('name'), 0) + origin_y(collision)
+            box, sphere = collision.find('geometry/box'), collision.find('geometry/sphere')
+            half = (float(box.get('size').split()[1]) / 2 if box is not None
+                    else float(sphere.get('radius')))
+            edges += [y - half, y + half]
+    return edges
+
+
+def origin_y(element):
+    """Return how far to the left the origin of a joint or a shape is; none means zero."""
+    origin = element.find('origin')
+    return 0 if origin is None else float(origin.get('xyz', '0 0 0').split()[1])
+
+
+@pytest.mark.parametrize(
+    'robot_file', sorted(DESCRIPTION.glob('config/*.yaml')), ids=lambda path: path.stem)
+def test_the_mouse_is_as_wide_as_body_width(robot_file):
+    width = yaml.safe_load(robot_file.read_text())['robot']['body_width']
+    edges = collision_edges(expand(robot_file))
+    assert max(edges) - min(edges) == pytest.approx(width)
+
+
+def test_robot_description_carries_the_noise_and_the_wheel_error():
+    urdf = expand(DESCRIPTION / 'config' / 'classic.yaml')
     assert ROBOT['lidar_noise'] > 0
     assert float(urdf.findtext(".//sensor[@type='lidar']//noise/stddev")) == ROBOT['lidar_noise']
     assert ROBOT['gyro_noise'] > 0

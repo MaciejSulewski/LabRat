@@ -7,6 +7,8 @@
 
   <xacro:property name="radius" value="${robot['wheel_radius']}"/>
   <xacro:property name="wheel_width" value="${radius / 2}"/>
+  <!-- A wheel touches as a ball of its radius, so this far apart nothing sticks out. -->
+  <xacro:property name="wheel_separation" value="${robot['body_width'] - 2 * radius}"/>
   <xacro:property name="body_height" value="${radius * 1.25}"/>
   <!-- The bottom of the body is a little below the axle. -->
   <xacro:property name="body_z" value="${radius / 4}"/>
@@ -29,7 +31,7 @@
   <link name="base_link">
     <!-- The centre of mass is a little behind the axle, so the mouse rests on its tail. -->
     <xacro:property name="x" value="${robot['body_length']}"/>
-    <xacro:property name="y" value="${robot['wheel_separation'] - wheel_width}"/>
+    <xacro:property name="y" value="${wheel_separation - wheel_width}"/>
     <xacro:box_inertial mass="${density * x * y * body_height}" x="${x}" y="${y}"
                         z="${body_height}" com_x="${-0.1 * x}"/>
     <collision>
@@ -70,13 +72,14 @@
     </joint>
   </xacro:macro>
 
-  <xacro:wheel side="left" y="${robot['wheel_separation'] / 2}"/>
-  <xacro:wheel side="right" y="${-robot['wheel_separation'] / 2}"/>
+  <xacro:wheel side="left" y="${wheel_separation / 2}"/>
+  <xacro:wheel side="right" y="${-wheel_separation / 2}"/>
 
   <!-- One low-friction ball under the tail. With the two wheels that is three points, so
        the wheels always press on the floor. Half the wheel radius, at the wheels' level. -->
   <link name="support">
-    <xacro:box_inertial mass="0.001" x="${radius}" y="${radius}" z="${radius}"/>
+    <xacro:box_inertial mass="${density * pi * radius**3 / 6}" x="${radius}" y="${radius}"
+                        z="${radius}"/>
     <collision>
       <geometry><sphere radius="${radius / 2}"/></geometry>
     </collision>
@@ -156,7 +159,7 @@
     <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
       <left_joint>left_wheel_joint</left_joint>
       <right_joint>right_wheel_joint</right_joint>
-      <wheel_separation>${robot['wheel_separation']}</wheel_separation>
+      <wheel_separation>${wheel_separation}</wheel_separation>
       <wheel_radius>${radius * (1 + robot['wheel_radius_error'])}</wheel_radius>
       <topic>/cmd_vel</topic>
       <odom_topic>/odom</odom_topic>
