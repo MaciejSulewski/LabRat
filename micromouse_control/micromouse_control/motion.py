@@ -329,6 +329,11 @@ class Motion(Node):
 def main():
     try:
         with rclpy.init():
-            rclpy.spin(Motion())
+            try:
+                rclpy.spin(Motion())
+            except RuntimeError:
+                # Ctrl+C may end the context while rclpy takes a message, which raises this.
+                if rclpy.ok():
+                    raise
     except (KeyboardInterrupt, ExternalShutdownException):
         pass

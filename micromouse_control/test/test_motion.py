@@ -12,6 +12,7 @@ os.environ['ROS_DOMAIN_ID'] = '101'
 
 from ament_index_python.packages import get_package_share_directory  # noqa: E402
 from geometry_msgs.msg import Twist  # noqa: E402
+from micromouse_control import motion  # noqa: E402
 from micromouse_control.motion import Motion  # noqa: E402
 from micromouse_control.pose import angle_between  # noqa: E402
 from micromouse_core.known_maze import Wall  # noqa: E402
@@ -304,3 +305,20 @@ def test_ctrl_c_ends_without_a_traceback(robot):
         process.kill()
     assert process.returncode == 0
     assert 'Traceback' not in errors and 'Warning' not in errors
+
+
+@pytest.mark.parametrize('stopped', [True, False])
+def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, stopped):
+    # What rclpy raised in Gazebo runs when Ctrl+C came while it took a message.
+    def spin(node):
+        if stopped:
+            rclpy.shutdown()
+        raise RuntimeError('Unable to convert call argument')
+
+    monkeypatch.setattr(motion, 'Motion', lambda: None)
+    monkeypatch.setattr(motion.rclpy, 'spin', spin)
+    if stopped:
+        motion.main()
+    else:
+        with pytest.raises(RuntimeError):
+            motion.main()
