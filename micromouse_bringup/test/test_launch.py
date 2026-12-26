@@ -1,4 +1,4 @@
-"""The launch files as a whole: a wrong name, the two windows, Ctrl+C and a dead server."""
+"""The launch files: wrong names, the windows, Ctrl+C, a dead server and no mouse."""
 from contextlib import contextmanager
 import importlib.util
 import os
@@ -83,6 +83,19 @@ def test_dead_server_ends_the_launch(tmp_path):
                     if 'gz-sim' in command]
         os.kill(server, signal.SIGKILL)
         process.wait(30)
+        assert processes_in(partition) == {}
+
+
+def test_failed_spawn_ends_the_launch(tmp_path):
+    partition = f'labrat-{os.getpid()}-no-mouse'
+    with ros2_launch(partition, tmp_path, 'gazebo.launch.py', 'maze:=tiny') as (process, log):
+        wait_for('[create-4]: process started', log)
+        # It waits for the server for a few seconds, so it is still there to be killed.
+        [spawner] = [pid for pid, command in processes_in(partition).items()
+                     if 'ros_gz_sim/create' in command]
+        os.kill(spawner, signal.SIGKILL)
+        process.wait(30)
+        assert 'the mouse could not be put into the world' in read(log)
         assert processes_in(partition) == {}
 
 

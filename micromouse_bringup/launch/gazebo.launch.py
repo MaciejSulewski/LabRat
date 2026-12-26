@@ -5,7 +5,7 @@ import tempfile
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, ExecuteProcess, OpaqueFunction,
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction,
                             RegisterEventHandler, Shutdown)
 from launch.event_handlers import OnShutdown
 from launch.substitutions import LaunchConfiguration
@@ -29,11 +29,18 @@ def write_world(maze, robot):
     return Path(file.name)
 
 
+def check_spawn(event, context):
+    """End the launch if the mouse was not put in: a simulation without it is of no use."""
+    if event.returncode != 0 and not context.is_shutdown:
+        reason = f'the mouse could not be put into the world (create exited {event.returncode})'
+        return [LogInfo(msg=reason), Shutdown(reason=reason)]
+
+
 def spawn_mouse(maze, robot):
     """Put the mouse in the middle of the start cell, facing the way out."""
     x, y = (str((index + 0.5) * robot['cell_size']) for index in maze.start)
     return Node(
-        package='ros_gz_sim', executable='create', output='screen',
+        package='ros_gz_sim', executable='create', output='screen', on_exit=check_spawn,
         arguments=['-world', 'maze', '-topic', 'robot_description', '-name', 'micromouse',
                    '-x', x, '-y', y, '-z', str(robot['wheel_radius']),
                    '-Y', str(YAWS[maze.start_heading])])

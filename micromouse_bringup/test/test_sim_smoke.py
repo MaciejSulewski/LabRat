@@ -97,7 +97,7 @@ class TestSimulation(unittest.TestCase):
         print(f'odom / ground truth = {wheels:.4f} m / {truth:.4f} m = {wheels / truth:.4f}')
         # North, not just anywhere.
         self.assertGreater(self.truth[end][1] - self.truth[start][1], 0.29)
-        # Slip while speeding up gives up to 1.01 by itself, the 2 % wheel error about 1.02.
+        # Measured: without the wheel error the ratio was up to 1.0100, with it 1.02 to 1.03.
         self.assertGreater(wheels / truth, 1.015)
         # Much more would mean that the wheels do not grip.
         self.assertLess(wheels / truth, 1.05)
