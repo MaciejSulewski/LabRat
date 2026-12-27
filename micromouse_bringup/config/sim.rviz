@@ -1,6 +1,4 @@
-Panels:
-  - Class: rviz_common/Displays
-    Name: Displays
+# No panels: a dock beside the view would cut the maze off. The Panels menu adds them.
 Visualization Manager:
   Class: ""
   Displays:
@@ -48,5 +46,3 @@ Visualization Manager:
 Window Geometry:
   Height: 846
   Width: 846
-  Hide Left Dock: true
-  Hide Right Dock: true
