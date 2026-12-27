@@ -18,7 +18,27 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # A change in docs/ only needs no build. The job still runs, so `build` always reports.
+      - id: changes
+        env:
+          # HEAD^1 is the base branch side of a pull request's merge commit.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: |
+          docs_only=false
+          # safe.directory: the container's user does not own the checkout.
+          # Any git error leaves false, so everything runs.
+          if git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
+            git diff --quiet "$BASE" HEAD -- . ':(exclude)docs'; then
+            docs_only=true
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
       # Every dependency, pytest and ament_flake8 included, comes from the package.xml files.
-      - run: apt-get update && rosdep update && rosdep install --from-paths . --ignore-src -y
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: apt-get update && rosdep update && rosdep install --from-paths . --ignore-src -y
       # The same gates as on a developer machine.
-      - run: source /opt/ros/lyrical/setup.bash && python3 scripts/verify.py
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: source /opt/ros/lyrical/setup.bash && python3 scripts/verify.py
+      - if: steps.changes.outputs.docs_only == 'true'
+        run: python3 scripts/check_ledger.py
