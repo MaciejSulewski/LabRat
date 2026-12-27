@@ -6,12 +6,12 @@ A micromouse simulator for ROS 2 and Gazebo. A micromouse is a small robot that 
 
 ## What you see
 
-Two windows open: Gazebo with the maze and the mouse, and RViz with what the mouse knows. At first the map in RViz is an empty grid. The walls appear in it, in red, as the mouse finds them.
+Two windows open: Gazebo with the maze and the mouse, and RViz with what the mouse knows. At first the map in RViz shows only the outer wall and what the mouse sees from its start cell. More walls appear in it, in red, as the mouse finds them. A green line shows the way the mouse took, first in the search and later in the speed run.
 
 1. **Search.** The mouse drives cell by cell until it finds the goal. The number in each cell is its distance to the goal, as far as the mouse can tell. The numbers can change when it finds a new wall.
-2. **Return.** It drives back to the start and learns more walls on the way.
-3. **Speed run.** It drives to the goal again, faster, and only through passages it knows. This is the shortest way in its map, but not always the shortest in the maze: it may not have seen every passage.
-4. **Result.** The terminal shows how it went. These are the last lines of a run with the default options, without the time stamps:
+2. **Return.** It drives back to the start and learns more walls on the way. The numbers now count the distance to the start.
+3. **Speed run.** It drives to the goal again, faster, and only through passages it knows. This is the shortest way in its map, counted in cells, but not always the shortest in the maze: it may not have seen every passage.
+4. **Result.** The terminal shows how it went. These are the last lines of a run with the default maze, robot and algorithm, slightly shortened:
 
 ```
 [referee]: run over: FINISHED (maze simple, robot classic, algorithm flood_fill)
@@ -79,7 +79,7 @@ Start a run:
 ros2 launch micromouse_bringup sim.launch.py
 ```
 
-It takes a few minutes. After the result everything stays open, so that you can look at the map. Ctrl+C in the terminal ends it. If something goes wrong, see [Troubleshooting](docs/guide/troubleshooting.md).
+It takes a few minutes, longer on a slow computer. After the result everything stays open, so that you can look at the map. Ctrl+C in the terminal ends it. If something goes wrong, see [Troubleshooting](docs/guide/troubleshooting.md).
 
 ## Launch options
 
