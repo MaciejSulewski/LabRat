@@ -47,7 +47,7 @@ half the passage  = (cell_size - wall_thickness) / 2
 | `classic` | 64 mm | 84 mm | 20 mm |
 | `half` | 32 mm | 42 mm | 10 mm |
 
-The room left must cover the error of the position too. It was up to 12 mm for `classic` and 5 mm for `half` in one complete run on `simple` per algorithm, but single moves can be further off, see [How the mouse stays centred](staying-centred.md).
+The room left must cover the error of the position too. It was at most 11.7 mm for `classic` and 5.3 mm for `half` in one complete run on `simple` per algorithm, but single moves can be further off, see [How the mouse stays centred](staying-centred.md).
 
 ## Which numbers to measure or tune
 

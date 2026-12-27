@@ -29,7 +29,7 @@ It returns the direction to drive next, a `Heading`, or `None` if there is no wa
 
 ## Two optional extras
 
-- `cell_values(known, targets)` returns a dictionary with a whole number per cell. The numbers must be whole and fit in 32 bits (int32), or the run ends with an error that names the algorithm. RViz shows the numbers in the cells. `flood_fill` shows its distances this way.
+- `cell_values(known, targets)` returns a dictionary with a whole number per cell that fits in 32 bits (int32). Any other number ends the run with an error that names the algorithm. RViz shows the numbers in the cells. `flood_fill` shows its distances this way.
 - `KEEPS_MAP = False` says that the algorithm plans nothing with the map. Its run ends at the goal, without a way back and a speed run. Without this line the mouse does the whole mission.
 
 ## A complete example
