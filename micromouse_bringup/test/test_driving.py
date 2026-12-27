@@ -1,4 +1,4 @@
-"""The motion node drives the classic mouse through mazes in Gazebo, one goal at a time."""
+"""The motion node drives each mouse through mazes in Gazebo, one goal at a time."""
 import math
 import os
 from pathlib import Path
@@ -38,36 +38,38 @@ TINY = [*cell_by_cell(N, N, N, E, E, E, S, S, W, W, N, E),
         (W, 0, False), (E, 0, False),
         (W, 1, False), (S, 1, False), (E, 2, True)]
 # On island: long straights with no wall ahead at their end, then a turn into a side passage.
-# Without the correction at the ends of side walls this route was up to 25 mm off.
+# Without the correction at the ends of side walls classic was up to 25 mm off on this route.
 ISLAND = [*cell_by_cell(N, N, E, N, W, N, E, N, N, N, E),
           (S, 5, True), (E, 1, False), (W, 1, False), (S, 2, False),
           (N, 5, False), (E, 1, False)]
 TIME_LIMIT = 180
-# The furthest the mouse may end from the middle of the cell (m) and from the heading (rad).
-PLACE_LIMIT = 0.015
-# A wall ahead corrects the wheel error, so there the mouse must end closer than that. With
-# the correction it was within 5 mm, without it 10 mm and more off after three cells.
-WALL_AHEAD_LIMIT = 0.007
+# For each robot, the furthest it may end from the middle of the cell (m): with no wall ahead,
+# and with one. A wall ahead corrects the wheel error, so there the mouse must end closer.
+# With the correction classic was within 5 mm, without it 10 mm and more off after three cells.
+PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.008, 0.004)}
 YAW_LIMIT = math.radians(5)
 # The truth is read this many simulated seconds after the stop, when the mouse is at rest.
 SETTLED = 0.2
 
 
-def partition(maze):
-    return f'labrat-{os.getpid()}-driving-{maze}'
+def partition(maze, robot):
+    return f'labrat-{os.getpid()}-driving-{maze}-{robot}'
 
 
 @pytest.mark.launch_test
-@launch_testing.parametrize('maze_name, moves', [('tiny', TINY), ('island', ISLAND)])
-def generate_test_description(maze_name, moves):
-    os.environ.update(gazebo_environment(partition(maze_name)))
+@launch_testing.parametrize('maze_name, moves, robot', [
+    ('tiny', TINY, 'classic'), ('tiny', TINY, 'half'),
+    ('island', ISLAND, 'classic'), ('island', ISLAND, 'half'),
+])
+def generate_test_description(maze_name, moves, robot):
+    os.environ.update(gazebo_environment(partition(maze_name, robot)))
     launch_file = (Path(get_package_share_directory('micromouse_bringup'))
                    / 'launch' / 'gazebo.launch.py')
     return LaunchDescription([
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(launch_file)),
-                                 launch_arguments={'maze': maze_name}.items()),
+                                 launch_arguments={'maze': maze_name, 'robot': robot}.items()),
         Node(package='micromouse_control', executable='motion', output='screen',
-             parameters=[motion_parameters(maze_name, 'classic')]),
+             parameters=[motion_parameters(maze_name, robot)]),
         launch_testing.actions.ReadyToTest(),
     ])
 
@@ -99,9 +101,10 @@ class TestDriving(unittest.TestCase):
             self.assertLess(time.monotonic(), self.end, f'no {what} within {TIME_LIMIT} s')
             rclpy.spin_once(self.node, timeout_sec=0.1)
 
-    def test_the_way(self, maze_name, moves):
+    def test_the_way(self, maze_name, moves, robot):
         maze = load_maze(maze_name)
-        parameters = motion_parameters(maze_name, 'classic')
+        parameters = motion_parameters(maze_name, robot)
+        place_limit, wall_ahead_limit = PLACE_LIMITS[robot]
         # A goal can get lost before both processes know each other; /walls shows they do.
         self.spin_until(lambda: self.walls, '/walls of the start cell')
         self.check_walls(maze, maze.start, maze.start_heading)
@@ -116,14 +119,14 @@ class TestDriving(unittest.TestCase):
             speed = max(truth.twist.twist.linear.x for truth in self.truth)
             print(f'{heading.name} {cells} to {cell}: {place * 1000:.1f} mm, '
                   f'{math.degrees(yaw):+.2f} degrees, up to {speed:.2f} m/s')
-            self.assertLess(place, WALL_AHEAD_LIMIT if maze.has_wall(cell, heading)
-                            else PLACE_LIMIT)
+            self.assertLess(place, wall_ahead_limit if maze.has_wall(cell, heading)
+                            else place_limit)
             self.assertLess(abs(yaw), YAW_LIMIT)
             if fast:
                 self.assertGreater(speed, parameters['search_speed'])
             place_errors.append(place)
             yaw_errors.append(abs(yaw))
-        print(f'largest on {maze_name}: {max(place_errors) * 1000:.1f} mm, '
+        print(f'largest on {maze_name} with {robot}: {max(place_errors) * 1000:.1f} mm, '
               f'{math.degrees(max(yaw_errors)):.2f} degrees')
         self.assertIn('motion', self.subscribers('/scan'))
         self.assertEqual(self.subscribers('/ground_truth'), ['driving_test'])
@@ -167,5 +170,5 @@ class TestDriving(unittest.TestCase):
 @launch_testing.post_shutdown_test()
 class TestShutdown(unittest.TestCase):
 
-    def test_no_process_is_left(self, maze_name):
-        self.assertEqual(processes_in(partition(maze_name)), {})
+    def test_no_process_is_left(self, maze_name, robot):
+        self.assertEqual(processes_in(partition(maze_name, robot)), {})

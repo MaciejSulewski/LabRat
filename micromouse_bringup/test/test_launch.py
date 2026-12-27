@@ -50,7 +50,7 @@ def wait_for(text, log, seconds=60):
 
 @pytest.mark.parametrize('option, known', [
     ('maze', 'island, simple, tiny'),
-    ('robot', 'classic'),
+    ('robot', 'classic, half'),
     ('algorithm', 'flood_fill, wall_follower'),
 ])
 def test_unknown_name_stops_the_launch_before_gazebo(option, known, tmp_path):

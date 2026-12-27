@@ -11,7 +11,7 @@ def test_known_names_pass():
 
 @pytest.mark.parametrize('names, known', [
     (('nope', 'classic', 'flood_fill'), ['island', 'simple', 'tiny']),
-    (('tiny', 'nope', 'flood_fill'), ['classic']),
+    (('tiny', 'nope', 'flood_fill'), ['classic', 'half']),
     (('tiny', 'classic', 'nope'), ['flood_fill', 'wall_follower']),
 ])
 def test_unknown_name_lists_the_valid_ones(names, known):
