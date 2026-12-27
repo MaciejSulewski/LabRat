@@ -58,6 +58,13 @@ def test_physics_is_dart_with_the_bullet_detector_and_a_2_ms_step():
     assert float(physics.findtext('max_step_size')) == 0.002
 
 
+def test_the_floor_is_a_box_with_its_top_at_zero():
+    # Not a plane: on one the wheels slip more in some simulations (T-020).
+    collision = world(load_maze('tiny'), 0.18).find(".//model[@name='ground']/link/collision")
+    size = numbers(collision, 'geometry/box/size')
+    assert numbers(collision, 'pose')[2] + size[2] / 2 == pytest.approx(0)
+
+
 def expand(robot_file):
     return ElementTree.fromstring(xacro.process_file(
         str(DESCRIPTION / 'urdf' / 'micromouse.urdf.xacro'),
