@@ -65,7 +65,7 @@ A corrected position does not move the mouse; it only tells `motion` where the m
 
 ## What it brings
 
-On long straights with no wall ahead, `classic` used to end up to 30 mm away from the middle of the cell. With all three corrections, the worst error was 11.8 mm for `classic` and 6.1 mm for `half`. That is the worst of three runs on `simple` per robot: a measurement, not a guarantee.
+On long straights with no wall ahead, `classic` used to end up to 30 mm away from the middle of the cell. With all three corrections, the worst error was 11.8 mm for `classic` and 6.1 mm for `half`. That is the worst of three runs on `simple` per robot, one of `classic` cut off after 72 stops: a measurement, not a guarantee.
 
 [test_driving.py](../../micromouse_bringup/test/test_driving.py) drives both robots through `tiny` and `island` and fails above these limits:
 
