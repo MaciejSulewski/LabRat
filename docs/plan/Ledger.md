@@ -13,6 +13,7 @@ Rules:
 ## Now
 (max 3 open tasks)
 - [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-021: can you explain every part? #me #phase/3
+- [ ] T-023 `test_ctrl_c_ends_without_a_traceback` failed once in a full run, on its 10 s wait for the first goal. Done when: the cause is known and the test does not fail by load, or the reason it cannot is written down #agent #phase/3
 
 ## Next
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
