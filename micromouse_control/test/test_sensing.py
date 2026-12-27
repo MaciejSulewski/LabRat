@@ -1,7 +1,8 @@
 import math
 
-from micromouse_control.sensing import (edge_error, front_error, LEFT, RIGHT, side_beam_place,
-                                        side_offset, side_walls, speed_at, walls_from_scan)
+from micromouse_control.sensing import (edge_error, front_error, LEFT, near_border, RIGHT,
+                                        side_beam_place, side_offset, side_walls, speed_at,
+                                        walls_from_scan)
 from micromouse_core.known_maze import Wall
 from micromouse_core.maze import Heading
 import pytest
@@ -73,6 +74,15 @@ def test_edge_error_is_how_far_the_place_is_past_the_edge(begins, edge, cells):
     # The border is 0.09 from the middle of a cell, and a wall is seen 0.016 around it.
     place = edge + cells * 0.18 + 0.005
     assert edge_error(place, begins, 0.18, 0.016) == pytest.approx(0.005)
+
+
+# The classic sizes: borders at 0.09 and every 0.18 from there, a reach of 16 mm.
+@pytest.mark.parametrize('place, near', [
+    (0.075, True), (0.09, True), (0.105, True), (0.255, True), (0.27, True), (0.285, True),
+    (-0.09, True), (0.0, False), (0.073, False), (0.107, False),
+])
+def test_near_border(place, near):
+    assert near_border(place, 0.18, 0.016) == near
 
 
 def test_front_error():

@@ -306,6 +306,23 @@ def test_ends_of_side_walls_correct_the_distance(mouse):
     assert (mouse.x, mouse.y) == pytest.approx((0.09, 1.17), abs=0.008)
 
 
+def walls_ending_at_a_border(mouse):
+    """Return the scan of a mouse facing north: walls on both sides, beside cell 0 only."""
+    sensor = mouse.y + CONFIG['robot']['lidar_x']
+    if sensor > 0.196:
+        return [math.inf] * 5
+    # Near the end of a wall a side beam reads too far.
+    right = 0.094 if sensor > 0.18 else 0.084
+    return [right, math.inf, math.inf, math.inf, 0.084]
+
+
+def test_a_side_beam_near_the_end_of_a_wall_does_not_move_the_line(mouse):
+    mouse.ranges = lambda: walls_ending_at_a_border(mouse)
+    assert mouse.finish(mouse.start_move(Heading.N, 2), 10) == (True, 0, 2)
+    assert mouse.x == pytest.approx(0.09, abs=0.001)
+    assert mouse.yaw == pytest.approx(yaw_of(Heading.N), abs=0.01)
+
+
 def test_a_change_across_a_turn_is_no_end_of_a_wall(mouse):
     # A right wall while the mouse faces north, none while it faces east.
     mouse.ranges = lambda: [0.084 if mouse.yaw > 1.0 else math.inf, *[math.inf] * 4]

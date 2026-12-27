@@ -9,8 +9,8 @@ import time
 
 from geometry_msgs.msg import TransformStamped, Twist
 from micromouse_control.pose import angle_between, Pose
-from micromouse_control.sensing import (edge_error, front_error, side_beam_place, side_offset,
-                                        side_walls, speed_at, walls_from_scan)
+from micromouse_control.sensing import (edge_error, front_error, near_border, side_beam_place,
+                                        side_offset, side_walls, speed_at, walls_from_scan)
 from micromouse_control.spin import spin
 from micromouse_core.maze import Heading, STEPS, yaw_of
 from micromouse_msgs.action import Move
@@ -256,7 +256,10 @@ class Motion(Node):
         heading = self.move.heading
         offset = side_offset(scan.ranges, *self.wall_sizes)
         yaw_error = angle_between(yaw_of(heading), self.pose.yaw)
-        if offset is not None and abs(yaw_error) < SIDE_YAW_LIMIT:
+        # Near the end of a wall a side beam reads too far, and walls end only at borders.
+        sensor = self.lidar_x - self.pose.to_go(target, heading)[0]
+        if (offset is not None and abs(yaw_error) < SIDE_YAW_LIMIT
+                and not near_border(sensor, self.cell_size, self.reach)):
             self.pose.correct_side(target, heading, offset, self.lidar_x)
         self._correct_edges(scan, target, yaw_error)
         if ahead is not None:
