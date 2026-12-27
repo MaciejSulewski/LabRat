@@ -76,7 +76,7 @@ After Ctrl+C the terminal may show lines such as
 [ERROR] [navigator-6]: process has died [pid 249547, exit code -2, ...
 ```
 
-This is normal. Four programs are required: the Gazebo server, `motion`, `navigator` and `referee`. If one of them ends, the whole launch ends, and Ctrl+C ends them all. Closing RViz or the Gazebo window does not end the launch. Without Ctrl+C, the first `was required` line names the program that ended first. Look above it for the reason.
+This is normal. Four programs are required: the Gazebo server, `motion`, `navigator` and `referee`. If one of them ends, the whole launch ends, and Ctrl+C ends them all. The launch also ends, and says why, if the mouse cannot be put into the world. Closing RViz or the Gazebo window does not end it. Without Ctrl+C, the first `was required` line names the program that ended first. Look above it for the reason.
 
 ## The run does not end with FINISHED
 

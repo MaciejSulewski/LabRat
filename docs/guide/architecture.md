@@ -25,7 +25,7 @@ Gazebo is the simulator. It moves the robot and computes what its sensors see.
    Gazebo -------------------------------------------------> referee --> /run_result, terminal
 ```
 
-`/scan` carries the distances to the walls, `/imu` how fast the mouse turns (from the gyroscope), and `/odom` the way the wheels have counted. `/cmd_vel` is the speed for the wheels.
+`/scan` carries the distances to the walls, `/imu` how fast the mouse turns (from the gyroscope), and `/odom` the way the wheels have counted. `/cmd_vel` says how fast the mouse should drive and turn.
 
 RViz is the window that shows what the mouse knows. A bridge, `ros_gz_bridge`, carries the messages between Gazebo and ROS 2. Not in the picture: `motion` also tells RViz where it believes the mouse is, on `/tf`.
 

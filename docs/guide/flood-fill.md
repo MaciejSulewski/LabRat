@@ -54,7 +54,7 @@ For the speed run the rule turns round: **a wall it has not seen now counts as a
 
 ## Is that the shortest way?
 
-It is the shortest way through the passages the mouse *knows*, counted in cells. A way of the same length, or even a longer one, with fewer turns could be quicker. It need not be the shortest way of the whole maze. The mouse stops searching when it reaches the goal, and one search and one return usually do not visit every cell. A shorter way may lead through a cell it never saw, and nothing tells the mouse to go and look.
+It is the shortest way through the passages the mouse *knows*, counted in cells. A way of the same length, or even a longer one, with fewer turns could be quicker. The mouse's way also need not be the shortest of the whole maze. The mouse stops searching when it reaches the goal, and one search and one return usually do not visit every cell. A shorter way may lead through a cell it never saw, and nothing tells the mouse to go and look.
 
 On the three mazes of LabRat the speed run does happen to take a shortest way. That is luck of the maze, not a promise of the method.
 
