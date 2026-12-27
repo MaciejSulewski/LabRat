@@ -88,7 +88,7 @@ Add `gui:=false rviz:=false` to run it without windows. The result appears in th
 
 ## Errors you may meet
 
-An error in an algorithm ends the program at once, so that you see it. In `solve` you get the Python traceback. In Gazebo `navigator` prints it, and the whole launch ends (if the Gazebo window stays open, see [Troubleshooting](troubleshooting.md)). The last line of the traceback tells what was wrong:
+An error in an algorithm ends the program at once, so that you see it. In `solve` you get the Python traceback. In Gazebo `navigator` prints it, and the whole launch ends. The last line of the traceback tells what was wrong:
 
 - `algorithm "right_hand" returned W into a known wall at (0, 0)`: check `known.get(cell, side)` before you return a side.
 - `algorithm "right_hand" failed: ZeroDivisionError('division by zero')`: your code raised this exception. Its own traceback stands further up.

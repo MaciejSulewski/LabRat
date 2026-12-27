@@ -134,9 +134,11 @@ def test_dead_navigator_ends_the_launch(tmp_path):
         wait_for_process('gz-sim-gui-client', partition)
         [navigator] = [pid for pid, command in processes_in(partition).items()
                        if 'micromouse_control/navigator' in command]
+        # A window that had already ended by itself would show nothing about its end.
+        assert not re.search(r'\[gz-sim-gui-client-\d+\]: process has (died|finished)', read(log))
         os.kill(navigator, signal.SIGKILL)
         process.wait(30)
-        # A window that crashed by itself would show nothing about its end.
+        # A window that crashed while the run was ending would show nothing about it either.
         assert 'Segmentation fault' not in read(log)
         # The first such line is the cause; the others follow as the launch stops them.
         assert re.search(r'process\[(\w+)-\d+\] was required', read(log))[1] == 'navigator'
@@ -163,7 +165,7 @@ def windows(monkeypatch, tmp_path, gui, rviz, wayland, maze='simple', robot='cla
         if condition is None or not condition.evaluate(context):
             continue
         if isinstance(action, OpaqueFunction):
-            # The function that starts RViz; what it returns is looked at after it.
+            # The functions that start the windows; what they return is looked at after them.
             actions.extend(action.execute(context))
     for action in actions:
         if isinstance(action, RegisterEventHandler):
