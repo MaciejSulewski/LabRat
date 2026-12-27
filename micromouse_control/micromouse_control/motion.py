@@ -30,9 +30,10 @@ NUMBERS = ('cell_size', 'wall_thickness', 'lidar_x', 'search_speed', 'fast_speed
            'acceleration', 'turn_speed', 'turn_gain', 'steer_gain', 'stuck_time', 'wall_end_reach',
            'side_limit')
 
-# A turn is done below this error (rad), a drive with no more than this left (m).
+# A turn is done below this error (rad), a drive with no more than this left (m). What is left
+# of a drive is missing from every move, so DRIVE_DONE is very small.
 TURN_DONE = 0.01
-DRIVE_DONE = 0.002
+DRIVE_DONE = 0.0005
 # The least that counts as progress, in rad and in m.
 TURN_PROGRESS = 0.01
 DRIVE_PROGRESS = 0.001

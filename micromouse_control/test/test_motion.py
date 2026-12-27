@@ -198,7 +198,7 @@ def test_one_cell_north(mouse):
     # The mouse was told to stop before the walls went out, and stays stopped.
     assert mouse.speeds_at_walls[-1] == mouse.speeds[-1] == (0.0, 0.0)
     assert mouse.feedback == [(0, 1)]
-    assert (mouse.x, mouse.y) == pytest.approx((0.09, 0.27), abs=0.004)
+    assert (mouse.x, mouse.y) == pytest.approx((0.09, 0.27), abs=0.001)
     assert max(speed for speed, _ in mouse.speeds) <= CONFIG['motion']['search_speed']
 
 
