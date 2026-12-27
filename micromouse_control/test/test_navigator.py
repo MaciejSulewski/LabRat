@@ -423,6 +423,8 @@ def test_ctrl_c_ends_without_a_traceback():
             # A goal shows that the node is up and in the middle of a move.
             while not fake.goals:
                 assert time.monotonic() < end and process.poll() is None
+                # The node's timer runs on this clock and retries while /move is not yet known.
+                fake.clock_sender.publish(Clock(clock=Time(seconds=time.monotonic()).to_msg()))
                 executor.spin_once(timeout_sec=0.05)
             # Answer the goal, so that the node is waiting for the end of the move.
             for _ in range(10):

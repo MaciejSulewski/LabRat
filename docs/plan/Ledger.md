@@ -13,7 +13,6 @@ Rules:
 ## Now
 (max 3 open tasks)
 - [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-021: can you explain every part? #me #phase/3
-- [ ] T-023 `test_ctrl_c_ends_without_a_traceback` failed once in a full run, on its 10 s wait for the first goal. Done when: the cause is known and the test does not fail by load, or the reason it cannot is written down #agent #phase/3
 
 ## Next
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
@@ -22,6 +21,7 @@ Rules:
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-023 The Ctrl+C test of `navigator` has a running clock: without `/clock` a late discovery of `/move` meant no goal at all. Reproduced with a late server; the one failed run left no proof it was this. 0 failures in 40 runs #agent #phase/3 ✅ 2026-12-27 [PR #34](https://github.com/MaciejSulewski/LabRat/pull/34)
 - [x] T-022 CI is short for a change in `docs/` only: the `build` job then runs the ledger check alone #agent #phase/3 ✅ 2026-12-27 [PR #32](https://github.com/MaciejSulewski/LabRat/pull/32)
 - [x] T-021 A run is easy to watch: the Gazebo camera looks at the maze at an angle and is fitted to it, walls are white with a red top, the mouse is blue with orange wheels, RViz marks where the lidar hits #agent #phase/3 ✅ 2026-12-27 [PR #30](https://github.com/MaciejSulewski/LabRat/pull/30)
 - [x] T-020 The wheels grip the same in every simulation. The floor was a plane, on which the bullet detector placed the contacts of the wheels up to 0.06 mm wrong; it is a box now. Strong slip in 0 of 32 simulations, 7 of 32 with the plane #agent #phase/3 ✅ 2026-12-27 [PR #28](https://github.com/MaciejSulewski/LabRat/pull/28)
