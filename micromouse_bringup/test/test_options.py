@@ -1,5 +1,7 @@
+import math
+
 from micromouse_bringup import options
-from micromouse_bringup.options import (check_options, motion_parameters,
+from micromouse_bringup.options import (check_options, gazebo_camera, motion_parameters,
                                         navigator_parameters, referee_parameters, rviz_view)
 from micromouse_core.maze import Heading, load_maze, parse_maze
 import pytest
@@ -91,3 +93,33 @@ def test_rviz_view_of_a_maze_that_is_not_square(monkeypatch):
     monkeypatch.setattr(options, 'load_maze', lambda name: maze)
     assert rviz_view('wide', 'classic') == pytest.approx(
         {'X': 0.27, 'Y': 0.18, 'Scale': 720 / 0.54})
+
+
+def assert_camera_sees_the_middle(maze_name, robot_name, width, height):
+    x, y, z, roll, pitch, yaw = map(float, gazebo_camera(maze_name, robot_name).split())
+    assert x == pytest.approx(width / 2)
+    assert y < height / 2 and z > 0 and roll == 0
+    # Where the line of sight meets the floor.
+    reach = z / math.tan(pitch)
+    assert (x + reach * math.cos(yaw), y + reach * math.sin(yaw)) == pytest.approx(
+        (width / 2, height / 2), abs=1e-6)
+    # Far enough for the longer side.
+    assert math.hypot(reach, z) == pytest.approx(1.5 * max(width, height))
+
+
+@pytest.mark.parametrize('maze, robot, side', [
+    ('tiny', 'classic', 0.72),
+    ('simple', 'half', 0.72),
+])
+def test_gazebo_camera_looks_at_the_maze_at_an_angle(maze, robot, side):
+    assert_camera_sees_the_middle(maze, robot, side, side)
+
+
+def test_gazebo_camera_of_a_maze_that_is_not_square(monkeypatch):
+    maze = parse_maze('o---o---o---o\n'
+                      '|         G |\n'
+                      'o   o---o   o\n'
+                      '| S |       |\n'
+                      'o---o---o---o\n')
+    monkeypatch.setattr(options, 'load_maze', lambda name: maze)
+    assert_camera_sees_the_middle('wide', 'classic', 0.54, 0.36)
