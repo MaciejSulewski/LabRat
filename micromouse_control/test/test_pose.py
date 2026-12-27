@@ -20,6 +20,13 @@ def test_to_go_right_of_the_line_is_negative_left():
     assert pose.to_go((0.09, 0.27), Heading.N) == pytest.approx((0.18, -0.005))
 
 
+@pytest.mark.parametrize('heading', Heading)
+def test_move_along_changes_only_the_distance_to_go(heading):
+    pose = Pose(0.0, 0.0, yaw_of(heading))
+    pose.move_along(heading, 0.01)
+    assert pose.to_go((0.0, 0.0), heading) == pytest.approx((-0.01, 0.0))
+
+
 def test_angle_between_takes_the_short_way():
     assert angle_between(math.pi, -math.pi + 0.1) == pytest.approx(-0.1)
 
