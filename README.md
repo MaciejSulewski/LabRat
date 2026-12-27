@@ -15,7 +15,7 @@ Two windows open: Gazebo with the maze and the mouse, and RViz with what the mou
 
 ```
 [referee]: run over: FINISHED (maze simple, robot classic, algorithm flood_fill)
-[referee]: search time 52.36 s, speed run time 30.36 s
+[referee]: search time 52.30 s, speed run time 30.20 s
 [referee]: 37 cells visited, path of 22 moves
 ```
 

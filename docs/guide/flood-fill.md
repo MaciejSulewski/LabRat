@@ -98,9 +98,9 @@ The same runs on `simple` in Gazebo, without windows, one run each, in simulated
 
 | Robot | Algorithm | Search | Speed run | Path (moves) |
 |---|---|---|---|---|
-| `classic` | `flood_fill` | 52.1 | 29.9 | 22 |
-| `classic` | `wall_follower` | 93.6 | none | 56 |
-| `half` | `flood_fill` | 43.7 | 25.3 | 22 |
-| `half` | `wall_follower` | 78.4 | none | 56 |
+| `classic` | `flood_fill` | 52.3 | 30.2 | 22 |
+| `classic` | `wall_follower` | 95.1 | none | 56 |
+| `half` | `flood_fill` | 45.5 | 25.9 | 22 |
+| `half` | `wall_follower` | 81.0 | none | 56 |
 
 Next: [How the mouse stays centred](staying-centred.md), because in Gazebo a move of one cell is not exact.
