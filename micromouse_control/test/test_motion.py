@@ -1,4 +1,4 @@
-"""The motion node against a fake robot with perfect wheels, on one executor."""
+"""The motion node against a fake robot on one executor, wheels perfect by default."""
 import math
 import os
 from pathlib import Path

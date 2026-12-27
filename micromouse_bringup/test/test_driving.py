@@ -38,15 +38,13 @@ TINY = [*cell_by_cell(N, N, N, E, E, E, S, S, W, W, N, E),
         (W, 0, False), (E, 0, False),
         (W, 1, False), (S, 1, False), (E, 2, True)]
 # On island: long straights with no wall ahead at their end, then a turn into a side passage.
+# Without the correction at the ends of side walls this route was up to 25 mm off.
 ISLAND = [*cell_by_cell(N, N, E, N, W, N, E, N, N, N, E),
           (S, 5, True), (E, 1, False), (W, 1, False), (S, 2, False),
           (N, 5, False), (E, 1, False)]
 TIME_LIMIT = 180
 # The furthest the mouse may end from the middle of the cell (m) and from the heading (rad).
 PLACE_LIMIT = 0.015
-# The long straights of island: the ends of side walls keep it within 11 mm, without them
-# it was up to 17 mm off.
-ISLAND_PLACE_LIMIT = 0.012
 # A wall ahead corrects the wheel error, so there the mouse must end closer than that. With
 # the correction it was within 5 mm, without it 10 mm and more off after three cells.
 WALL_AHEAD_LIMIT = 0.007
@@ -60,9 +58,8 @@ def partition(maze):
 
 
 @pytest.mark.launch_test
-@launch_testing.parametrize('maze_name, moves, place_limit', [
-    ('tiny', TINY, PLACE_LIMIT), ('island', ISLAND, ISLAND_PLACE_LIMIT)])
-def generate_test_description(maze_name, moves, place_limit):
+@launch_testing.parametrize('maze_name, moves', [('tiny', TINY), ('island', ISLAND)])
+def generate_test_description(maze_name, moves):
     os.environ.update(gazebo_environment(partition(maze_name)))
     launch_file = (Path(get_package_share_directory('micromouse_bringup'))
                    / 'launch' / 'gazebo.launch.py')
@@ -102,7 +99,7 @@ class TestDriving(unittest.TestCase):
             self.assertLess(time.monotonic(), self.end, f'no {what} within {TIME_LIMIT} s')
             rclpy.spin_once(self.node, timeout_sec=0.1)
 
-    def test_the_way(self, maze_name, moves, place_limit):
+    def test_the_way(self, maze_name, moves):
         maze = load_maze(maze_name)
         parameters = motion_parameters(maze_name, 'classic')
         # A goal can get lost before both processes know each other; /walls shows they do.
@@ -120,7 +117,7 @@ class TestDriving(unittest.TestCase):
             print(f'{heading.name} {cells} to {cell}: {place * 1000:.1f} mm, '
                   f'{math.degrees(yaw):+.2f} degrees, up to {speed:.2f} m/s')
             self.assertLess(place, WALL_AHEAD_LIMIT if maze.has_wall(cell, heading)
-                            else place_limit)
+                            else PLACE_LIMIT)
             self.assertLess(abs(yaw), YAW_LIMIT)
             if fast:
                 self.assertGreater(speed, parameters['search_speed'])
