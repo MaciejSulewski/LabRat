@@ -84,22 +84,27 @@ def origin_y(element):
     return 0 if origin is None else float(origin.get('xyz', '0 0 0').split()[1])
 
 
-@pytest.mark.parametrize(
+ROBOT_FILES = pytest.mark.parametrize(
     'robot_file', sorted(DESCRIPTION.glob('config/*.yaml')), ids=lambda path: path.stem)
+
+
+@ROBOT_FILES
 def test_the_mouse_is_as_wide_as_body_width(robot_file):
     width = yaml.safe_load(robot_file.read_text())['robot']['body_width']
     edges = collision_edges(expand(robot_file))
     assert max(edges) - min(edges) == pytest.approx(width)
 
 
-def test_robot_description_carries_the_noise_and_the_wheel_error():
-    urdf = expand(DESCRIPTION / 'config' / 'classic.yaml')
-    assert ROBOT['lidar_noise'] > 0
-    assert float(urdf.findtext(".//sensor[@type='lidar']//noise/stddev")) == ROBOT['lidar_noise']
-    assert ROBOT['gyro_noise'] > 0
+@ROBOT_FILES
+def test_robot_description_carries_the_noise_and_the_wheel_error(robot_file):
+    robot = yaml.safe_load(robot_file.read_text())['robot']
+    urdf = expand(robot_file)
+    assert robot['lidar_noise'] > 0
+    assert float(urdf.findtext(".//sensor[@type='lidar']//noise/stddev")) == robot['lidar_noise']
+    assert robot['gyro_noise'] > 0
     gyro = urdf.findtext(".//sensor[@type='imu']/imu/angular_velocity/z/noise/stddev")
-    assert float(gyro) == ROBOT['gyro_noise']
+    assert float(gyro) == robot['gyro_noise']
     assert urdf.findtext(".//sensor[@type='imu']/imu/enable_orientation") == 'false'
     assumed = float(urdf.findtext('.//plugin/wheel_radius'))
     assert assumed == pytest.approx(
-        ROBOT['wheel_radius'] * (1 + ROBOT['wheel_radius_error']))
+        robot['wheel_radius'] * (1 + robot['wheel_radius_error']))

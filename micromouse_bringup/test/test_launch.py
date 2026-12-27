@@ -12,8 +12,12 @@ import time
 from ament_index_python.packages import get_package_share_directory
 from gazebo_processes import gazebo_environment, processes_in
 from launch import LaunchContext
+from launch.actions import ExecuteProcess, OpaqueFunction, RegisterEventHandler
+from launch.events import Shutdown
 from launch.utilities import perform_substitutions
+from micromouse_bringup.options import rviz_view
 import pytest
+import yaml
 
 LAUNCH = Path(get_package_share_directory('micromouse_bringup')) / 'launch'
 
@@ -50,7 +54,7 @@ def wait_for(text, log, seconds=60):
 
 @pytest.mark.parametrize('option, known', [
     ('maze', 'island, simple, tiny'),
-    ('robot', 'classic'),
+    ('robot', 'classic, half'),
     ('algorithm', 'flood_fill, wall_follower'),
 ])
 def test_unknown_name_stops_the_launch_before_gazebo(option, known, tmp_path):
@@ -115,44 +119,75 @@ def test_dead_navigator_ends_the_launch(tmp_path):
         assert processes_in(partition) == {}
 
 
-def windows(monkeypatch, gui, rviz, wayland):
-    """Return the commands of the windows sim.launch.py would open."""
+def windows(monkeypatch, tmp_path, gui, rviz, wayland, maze='simple', robot='classic'):
+    """Return the windows sim.launch.py would open, and what it would do on shutdown."""
     if wayland:
         monkeypatch.setenv('WAYLAND_DISPLAY', 'wayland-0')
     else:
         monkeypatch.delenv('WAYLAND_DISPLAY', raising=False)
+    # RViz gets a temporary file.
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
     spec = importlib.util.spec_from_file_location('sim', LAUNCH / 'sim.launch.py')
     sim = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sim)
     context = LaunchContext()
-    context.launch_configurations.update(gui=gui, rviz=rviz)
-    result = {}
-    for action in sim.generate_launch_description().entities:
+    context.launch_configurations.update(gui=gui, rviz=rviz, maze=maze, robot=robot)
+    result, on_shutdown = {}, []
+    actions = list(sim.generate_launch_description().entities)
+    for action in actions:
         condition = getattr(action, 'condition', None)
         if condition is None or not condition.evaluate(context):
+            continue
+        if isinstance(action, OpaqueFunction):
+            # The function that starts RViz; what it returns is looked at after it.
+            actions.extend(action.execute(context))
+    for action in actions:
+        if isinstance(action, RegisterEventHandler):
+            on_shutdown.append(action.event_handler)
+        if not isinstance(action, ExecuteProcess):
+            continue
+        if action.condition is not None and not action.condition.evaluate(context):
             continue
         command = [perform_substitutions(context, part) for part in action.cmd]
         env = {perform_substitutions(context, name): perform_substitutions(context, value)
                for name, value in action.additional_env or []}
         result[Path(command[0]).name] = (command, env)
-    return result
+
+    def shut_down():
+        for handler in on_shutdown:
+            handler.handle(Shutdown(), context)
+
+    return result, shut_down
 
 
-def test_windows_follow_their_options(monkeypatch):
-    assert windows(monkeypatch, 'false', 'false', True) == {}
-    assert set(windows(monkeypatch, 'true', 'false', True)) == {'gz'}
-    assert set(windows(monkeypatch, 'false', 'true', True)) == {'rviz2'}
+def test_windows_follow_their_options(monkeypatch, tmp_path):
+    def opened(gui, rviz):
+        return set(windows(monkeypatch, tmp_path, gui, rviz, True)[0])
+
+    assert opened('false', 'false') == set()
+    # Without RViz no file is written for it.
+    assert opened('true', 'false') == {'gz'}
+    assert list(tmp_path.iterdir()) == []
+    assert opened('false', 'true') == {'rviz2'}
 
 
-def test_only_rviz_is_moved_to_x11_and_only_under_wayland(monkeypatch):
-    under_wayland = windows(monkeypatch, 'true', 'true', True)
+def test_only_rviz_is_moved_to_x11_and_only_under_wayland(monkeypatch, tmp_path):
+    under_wayland = windows(monkeypatch, tmp_path, 'true', 'true', True)[0]
     assert under_wayland['rviz2'][1] == {'QT_QPA_PLATFORM': 'xcb'}
     assert under_wayland['gz'] == (['gz', 'sim', '-g'], {})
-    assert windows(monkeypatch, 'true', 'true', False)['rviz2'][1] == {}
+    assert windows(monkeypatch, tmp_path, 'true', 'true', False)[0]['rviz2'][1] == {}
 
 
-def test_rviz_shows_the_installed_view(monkeypatch):
-    command = windows(monkeypatch, 'false', 'true', False)['rviz2'][0]
-    view = Path(command[command.index('-d') + 1])
-    assert view == LAUNCH.parent / 'config' / 'sim.rviz'
-    assert view.is_file()
+def test_rviz_gets_the_installed_view_framed_for_the_maze(monkeypatch, tmp_path):
+    opened, shut_down = windows(monkeypatch, tmp_path, 'false', 'true', False, 'tiny', 'half')
+    command = opened['rviz2'][0]
+    file = Path(command[command.index('-d') + 1])
+    assert file.parent == tmp_path and file.suffix == '.rviz'
+    given = yaml.safe_load(file.read_text())
+    installed = yaml.safe_load((LAUNCH.parent / 'config' / 'sim.rviz').read_text())
+    view = given['Visualization Manager']['Views']['Current']
+    assert {key: view[key] for key in ('X', 'Y', 'Scale')} == rviz_view('tiny', 'half')
+    installed['Visualization Manager']['Views']['Current'].update(rviz_view('tiny', 'half'))
+    assert given == installed
+    shut_down()
+    assert not file.exists()

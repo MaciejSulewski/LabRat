@@ -60,3 +60,12 @@ def referee_parameters(maze_name: str, robot_name: str, algorithm: str) -> dict:
     return {'use_sim_time': True, 'maze': maze_name, 'robot': robot_name,
             'algorithm': algorithm, 'start_x': maze.start[0], 'start_y': maze.start[1],
             **_goals(maze), 'cell_size': _robot_file(robot_name)['robot']['cell_size']}
+
+
+def rviz_view(maze_name: str, robot_name: str) -> dict:
+    """Return the view of sim.rviz that shows the whole maze: its middle and pixels per metre."""
+    maze = load_maze(maze_name)
+    cell = _robot_file(robot_name)['robot']['cell_size']
+    width, height = maze.width * cell, maze.height * cell
+    # 720 pixels fit into the window of sim.rviz, with a margin.
+    return {'X': width / 2, 'Y': height / 2, 'Scale': 720 / max(width, height)}

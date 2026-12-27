@@ -1,0 +1,26 @@
+# The half-size mouse and its maze. classic.yaml explains each number.
+robot:
+  # The maze of the half-size contest, see docs/sources.md.
+  cell_size: 0.09
+  wall_thickness: 0.006
+  wall_height: 0.025
+  body_length: 0.05
+  body_width: 0.04
+  wheel_radius: 0.008
+  wheel_radius_error: 0.02
+  lidar_x: 0.0225
+  lidar_noise: 0.001
+  gyro_noise: 0.005
+motion:
+  search_speed: 0.15
+  fast_speed: 0.3
+  acceleration: 0.4
+  turn_speed: 3.0
+  turn_gain: 8.0
+  # Twice that of classic: a metre is twice as many cells.
+  steer_gain: 20.0
+  stuck_time: 3.0
+  # A number of the sensor, not of the size, so the same as for classic.
+  wall_end_reach: 0.010
+  # Half that of classic, as the size is.
+  side_limit: 0.0025

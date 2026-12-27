@@ -6,6 +6,8 @@ from micromouse_core.maze import Heading, STEPS, yaw_of
 import pytest
 
 LIDAR_X = 0.045
+# The side limit of classic.
+SIDE_LIMIT = 0.005
 SIZES = (0.18, 0.012)
 
 
@@ -54,7 +56,7 @@ def test_scans_correct_a_wrong_pose(heading, left, turn):
         true.advance(0.005)
         pose.advance(0.005)
         offset = side_offset(side_ranges(true.x, true.y, true.yaw, heading), *SIZES)
-        pose.correct_side(target, heading, offset, LIDAR_X)
+        pose.correct_side(target, heading, offset, LIDAR_X, SIDE_LIMIT)
     assert abs(pose.to_go(target, heading)[1]) < 0.002
     assert abs(angle_between(pose.yaw, true.yaw)) < 0.01
 
@@ -74,14 +76,14 @@ def test_front_wall_removes_the_distance_error(heading):
 def test_offset_that_the_turn_explains_changes_nothing(heading):
     # Turned 0.1 rad to the left, the sensor ahead of the axle is left of the line.
     pose = Pose(0.0, 0.0, yaw_of(heading) + 0.1)
-    pose.correct_side((0.0, 0.0), heading, LIDAR_X * math.sin(0.1), LIDAR_X)
+    pose.correct_side((0.0, 0.0), heading, LIDAR_X * math.sin(0.1), LIDAR_X, SIDE_LIMIT)
     assert (pose.x, pose.y, pose.yaw) == pytest.approx((0.0, 0.0, yaw_of(heading) + 0.1))
 
 
 @pytest.mark.parametrize('heading', Heading)
 def test_offset_to_the_left_moves_the_pose_left(heading):
     pose = Pose(0.0, 0.0, yaw_of(heading))
-    pose.correct_side((0.0, 0.0), heading, 0.004, LIDAR_X)
+    pose.correct_side((0.0, 0.0), heading, 0.004, LIDAR_X, SIDE_LIMIT)
     assert pose.to_go((0.0, 0.0), heading)[1] == pytest.approx(0.0008)
 
 
@@ -89,6 +91,14 @@ def test_offset_to_the_left_moves_the_pose_left(heading):
 def test_one_wild_reading_hardly_moves_the_pose(offset):
     # In Gazebo a side beam that met the end of a wall read 0.100 instead of 0.084.
     pose = Pose(0.0, 0.0, yaw_of(Heading.E))
-    pose.correct_side((0.0, 0.0), Heading.E, offset, LIDAR_X)
+    pose.correct_side((0.0, 0.0), Heading.E, offset, LIDAR_X, SIDE_LIMIT)
     assert abs(pose.y) < 0.0015
     assert abs(pose.yaw) < math.radians(1)
+
+
+@pytest.mark.parametrize('offset', [0.016, -0.016])
+def test_the_side_limit_bounds_what_one_reading_changes(offset):
+    pose = Pose(0.0, 0.0, yaw_of(Heading.E))
+    pose.correct_side((0.0, 0.0), Heading.E, offset, LIDAR_X, 0.0025)
+    sign = math.copysign(1, offset)
+    assert (pose.y, pose.yaw) == pytest.approx((sign * 0.0005, sign * 0.005))

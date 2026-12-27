@@ -33,3 +33,6 @@ motion:
   stuck_time: 3.0
   # How far past the end of a wall the side beams still see it, in m. Measured in Gazebo.
   wall_end_reach: 0.010
+  # The most one side reading can differ, in m. A beam that meets the end of a wall reads up to
+  # 16 mm too much, and after the last wall no other reading would repair the pose.
+  side_limit: 0.005

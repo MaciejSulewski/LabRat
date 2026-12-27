@@ -27,7 +27,8 @@ from tf2_ros import TransformBroadcaster
 
 WHOLE_NUMBERS = ('start_x', 'start_y', 'start_heading')
 NUMBERS = ('cell_size', 'wall_thickness', 'lidar_x', 'search_speed', 'fast_speed',
-           'acceleration', 'turn_speed', 'turn_gain', 'steer_gain', 'stuck_time', 'wall_end_reach')
+           'acceleration', 'turn_speed', 'turn_gain', 'steer_gain', 'stuck_time', 'wall_end_reach',
+           'side_limit')
 
 # A turn is done below this error (rad), a drive with no more than this left (m).
 TURN_DONE = 0.01
@@ -257,7 +258,8 @@ class Motion(Node):
         offset = side_offset(scan.ranges, *self.wall_sizes)
         yaw_error = angle_between(yaw_of(heading), self.pose.yaw)
         if offset is not None and abs(yaw_error) < SIDE_YAW_LIMIT:
-            self.pose.correct_side(target, heading, offset, self.lidar_x)
+            self.pose.correct_side(target, heading, offset, self.lidar_x,
+                                   self.values['side_limit'])
         self._correct_edges(scan, target, yaw_error)
         if ahead is not None:
             self.pose.correct_front(target, heading, ahead)

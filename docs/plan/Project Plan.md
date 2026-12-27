@@ -14,7 +14,7 @@ The design of v0.1 is approved: [[2026-12-26-labrat-design]]. It is built from [
 
 ## Code map
 
-`micromouse_core` is complete for v0.1. `micromouse_description`, `micromouse_gazebo` and `micromouse_bringup` hold the maze world, the `classic` robot, the launch files and the RViz view. `micromouse_msgs` holds the `Walls`, `KnownMaze` and `RunResult` messages and the `Move` action. `micromouse_control` holds the `motion`, `navigator` and `referee` nodes. The run is complete: `sim.launch.py` searches the maze, returns, does a speed run and prints the result.
+`micromouse_core` is complete for v0.1. `micromouse_description`, `micromouse_gazebo` and `micromouse_bringup` hold the maze world, the robots `classic` and `half`, the launch files and the RViz view. `micromouse_msgs` holds the `Walls`, `KnownMaze` and `RunResult` messages and the `Move` action. `micromouse_control` holds the `motion`, `navigator` and `referee` nodes. The run is complete: `sim.launch.py` searches the maze, returns, does a speed run and prints the result.
 
 ```
 LabRat/                 cloned into ~/ros2_ws/src

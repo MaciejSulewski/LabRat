@@ -8,9 +8,6 @@ SIDE_TRUST = 0.2
 # rad per metre. Less leaves a heading error after two cells, more passes more lidar noise on.
 YAW_TRUST = 2.0
 FRONT_TRUST = 0.2
-# The most one side reading can differ (m). A beam that meets the end of a wall reads up to
-# 16 mm too much, and after the last wall no other reading would repair the pose.
-SIDE_LIMIT = 0.005
 
 
 def angle_between(target: float, yaw: float) -> float:
@@ -36,12 +33,13 @@ class Pose:
         x, y = self.x - target[0], self.y - target[1]
         return -(x * dx + y * dy), y * dx - x * dy
 
-    def correct_side(self, target, heading: Heading, offset: float, lidar_x: float):
-        """Pull the pose towards a side offset measured by the sensor."""
+    def correct_side(self, target, heading: Heading, offset: float, lidar_x: float,
+                     side_limit: float):
+        """Pull the pose towards a side offset, believing at most side_limit of a difference."""
         left = self.to_go(target, heading)[1]
         error = angle_between(self.yaw, yaw_of(heading))
         difference = offset - (left + lidar_x * math.sin(error))
-        difference = max(-SIDE_LIMIT, min(SIDE_LIMIT, difference))
+        difference = max(-side_limit, min(side_limit, difference))
         self._move_left(heading, SIDE_TRUST * difference)
         # Further left than predicted: the mouse points more to the left than it thinks.
         self.yaw += YAW_TRUST * difference
