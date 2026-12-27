@@ -6,7 +6,7 @@ All commands assume `source ~/ros2_ws/install/setup.bash` in the terminal you us
 
 ## The simulation is slow
 
-The mouse may drive in slow motion. Times in LabRat are simulated seconds, so a slow computer mostly just makes you wait longer. One exception: if `motion` is held up at the wrong moment, the mouse stops too far, see the known fault in [How the mouse stays centred](staying-centred.md).
+The mouse may drive in slow motion. Times in LabRat are simulated seconds, so a slow computer mostly just makes you wait longer. One exception: if `motion` is held up just before the end of a move, the mouse drives too far and has to come back, or the move fails; see "A late stop" in [How the mouse stays centred](staying-centred.md).
 
 The Gazebo window costs most. Measured on `simple` with `half` on the development machine (WSL2, 6 cores, integrated AMD graphics), 2 or 3 samples of 20 s each:
 

@@ -55,7 +55,7 @@ place = (108.5 + 113.5) / 2 = 111 mm
 error = 111 - 106 = +5 mm
 ```
 
-The mouse believes that it is 5 mm further than it is. `motion` moves its position back by 5 mm, all at once. If both side beams give an error in the same scan, it uses their mean.
+The mouse believes that it is 5 mm further than it is. `motion` moves its position back by 5 mm, all at once. If both side beams give an error in the same scan, it uses their mean. If the beam moved more than a twelfth of a cell between the two scans (15 mm for `classic`), because the computer held `motion` up, the end of the wall is not used: it could be anywhere in between.
 
 The beam is not where the mouse is. The sensor sits 45 mm ahead of the wheel axle (`lidar_x`), and if the mouse points a little to the side, one side beam meets the wall further ahead and the other further back. `side_beam_place` takes care of both.
 
@@ -72,11 +72,11 @@ On long straights with no wall ahead, `classic` used to end up to 30 mm away fro
 | Robot | No wall ahead | Wall ahead | Direction |
 |---|---|---|---|
 | `classic` | 15 mm | 7 mm | 5 degrees |
-| `half` | 7 mm | 4 mm | 5 degrees |
+| `half` | 8 mm | 4 mm | 5 degrees |
 
-**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 mm per cell, until the next wall end or wall ahead, measured on the two routes of the driving test.
+**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 mm per cell, until the next wall end or wall ahead, measured on the two routes of the driving test. In some simulations it is more, from start to end: with `half` the wheels then counted about 3 % too much instead of 2 %. Why is not known.
 
-**A known fault.** If the computer holds `motion` up for a few tenths of a second just before the end of a move, the wheels keep turning and the mouse drives past the middle. `motion` does not drive back and still reports success. With a pause of 0.3 to 0.4 s put in on purpose, `half` stopped 15 to 31 mm too far. The driving test has failed once, with 23 mm, probably for this reason.
+**A late stop.** If the computer holds `motion` up just before the end of a move, the wheels keep turning and the mouse drives past the middle. `motion` then uses only the newest scan and drives slowly back. If for 3 simulated seconds (`stuck_time` in the robot file) it gets no nearer to the middle than it already was, the move fails. A pause of 0.35 s put in on purpose sent `half` 17 to 25 mm too far; with the driving back it stopped within 3 mm along the corridor.
 
 ## And real mice?
 
