@@ -479,3 +479,29 @@ def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, stopped):
     else:
         with pytest.raises(RuntimeError):
             motion.main()
+
+
+def test_the_first_ctrl_c_raises_nothing_and_the_second_does(monkeypatch):
+    # A KeyboardInterrupt while rclpy builds a Task ends in a traceback from its __del__.
+    went_on = []
+
+    def spin(node):
+        signal.raise_signal(signal.SIGINT)
+        went_on.append('after the first')
+        end = time.monotonic() + 5
+        while rclpy.ok() and time.monotonic() < end:
+            time.sleep(0.01)
+        went_on.append(rclpy.ok())
+        signal.raise_signal(signal.SIGINT)
+        went_on.append('after the second')
+
+    monkeypatch.setattr(motion, 'Motion', lambda: None)
+    monkeypatch.setattr(rclpy, 'spin', spin)
+    before = signal.getsignal(signal.SIGINT)
+    try:
+        motion.main()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        signal.signal(signal.SIGINT, before)
+    assert went_on == ['after the first', False]
