@@ -51,12 +51,17 @@ WORLD = """<?xml version="1.0"?>
 """
 
 
+# The black floor makes white walls easy to see.
+WALL_MATERIAL = ('<material><ambient>0.9 0.9 0.9 1</ambient>'
+                 '<diffuse>0.9 0.9 0.9 1</diffuse></material>')
+
+
 def _box(number, x, y, size_x, size_y, height):
     """Return the collision (what the lidar sees) and the visual of one wall."""
     shape = (f'<pose>{x} {y} {height / 2} 0 0 0</pose>'
              f'<geometry><box><size>{size_x} {size_y} {height}</size></box></geometry>')
     return (f'<collision name="c{number}">{shape}</collision>'
-            f'<visual name="v{number}">{shape}</visual>')
+            f'<visual name="v{number}">{shape}{WALL_MATERIAL}</visual>')
 
 
 def build_world(maze: Maze, robot: dict) -> str:
