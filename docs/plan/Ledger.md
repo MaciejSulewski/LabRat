@@ -12,7 +12,8 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-020: can you explain every part? #me #phase/3
+- [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-021: can you explain every part? #me #phase/3
+- [ ] T-021 A run is easy to watch: the Gazebo camera looks at the maze at an angle and is fitted to it, walls and mouse are not black, RViz shows where the lidar hits #agent #phase/3
 
 ## Next
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
