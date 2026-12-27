@@ -15,7 +15,7 @@ from ament_index_python.packages import get_package_share_directory  # noqa: E40
 from geometry_msgs.msg import Twist  # noqa: E402
 from micromouse_control import motion  # noqa: E402
 from micromouse_control.motion import Motion  # noqa: E402
-from micromouse_control.pose import angle_between  # noqa: E402
+from micromouse_control.pose import angle_between, SIDE_TRUST  # noqa: E402
 from micromouse_core.known_maze import Wall  # noqa: E402
 from micromouse_core.maze import Heading, yaw_of  # noqa: E402
 from micromouse_msgs.action import Move  # noqa: E402
@@ -413,6 +413,35 @@ def test_an_end_of_a_wall_passed_backwards(mouse):
     result = scan_north(node, 0.129, True, False)
     node.move = None
     assert result == pytest.approx(0.124)
+
+
+@pytest.mark.parametrize('side_limit', [0.002, 0.005])
+def test_the_side_limit_of_the_parameters_reaches_the_pose(robot, side_limit):
+    values = {**PARAMETERS, 'side_limit': side_limit}
+    node = Motion(parameter_overrides=[
+        Parameter(name, value=value) for name, value in values.items()])
+    robot.executor.add_node(node)
+    node.move = SimpleNamespace(heading=Heading.N, sides={}, backwards=False)
+    # A right wall 50 mm further off than from the middle: far more than either limit.
+    scan = LaserScan(ranges=[0.134, math.inf, math.inf, math.inf, math.inf])
+    node._correct_pose(scan, (0.09, 0.27), None)
+    node.move = None
+    assert 0.09 - node.pose.x == pytest.approx(SIDE_TRUST * side_limit)
+
+
+def side_walls_around(mouse):
+    """Return the scan of a mouse facing about north in a corridor, from where it truly is."""
+    sensor = mouse.x + CONFIG['robot']['lidar_x'] * math.cos(mouse.yaw)
+    return [0.174 - sensor, math.inf, math.inf, math.inf, sensor - 0.006]
+
+
+def test_a_mouse_beside_the_centre_line_drives_back_to_it(mouse):
+    node = next(node for node in mouse.executor.get_nodes() if node.get_name() == 'motion')
+    # motion knows where the mouse is, so the walls correct nothing and only the steering acts.
+    mouse.x = node.pose.x = 0.11
+    mouse.ranges = lambda: side_walls_around(mouse)
+    assert mouse.finish(mouse.start_move(Heading.N, 2), 10) == (True, 0, 2)
+    assert mouse.x == pytest.approx(0.09, abs=0.003)
 
 
 def test_ctrl_c_ends_without_a_traceback(robot):
