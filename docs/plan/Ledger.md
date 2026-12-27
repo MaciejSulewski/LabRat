@@ -17,6 +17,7 @@ Rules:
 - [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
 
 ## Next
+- [ ] T-019 Work through the review remarks left open: every "Deferred minors" list in [[2026-12-26]] and [[2026-12-27]], starting with a fast test that `motion` uses the `side_limit` of the robot file. The owner wants this in the next session. Done when: each remark is fixed, or closed with a reason in the session note #agent #phase/3
 - [ ] T-016 The Gazebo window ends with the launch. Now it stays behind, busy, when the launch ends other than by Ctrl+C in its terminal, for example when a node dies. Done when: a test with `gui:=true` or an equal check shows no process left after a node dies. Needs T-010 #agent #phase/3
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
 
