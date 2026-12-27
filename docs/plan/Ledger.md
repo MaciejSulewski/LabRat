@@ -12,16 +12,19 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-012 README and guide. Done when: the README steps work from a fresh clone and the content review is clean. Needs T-011 #agent #phase/3
+- [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
 
 ## Next
-- [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
+- [ ] T-016 The Gazebo window ends with the launch. Now it stays behind, busy, when the launch ends other than by Ctrl+C in its terminal, for example when a node dies. Done when: a test with `gui:=true` or an equal check shows no process left after a node dies. Needs T-010 #agent #phase/3
+- [ ] T-017 A mouse that drove past the middle of the cell comes back, or the move fails. Now `motion` reports success however far past it is: with a pause of 0.3 to 0.4 s put into the node just before the end, `half` stopped 15 to 31 mm too far. Probably the reason why `test_driving.py` failed once (23 mm, 2026-12-27). Done when: a fast test shows the overshoot corrected or reported #agent #phase/3
+- [ ] T-018 `half` drives with a clear margin to the limit of `test_driving.py`. Now its worst place with no wall ahead is 4 to 8 mm and the limit is 8 mm, so the test fails now and then on a busy computer (8.07 mm, 2026-12-27); without the correction at wall ends it is 8.2 mm, so a higher limit alone would hide a lost correction. Done when: ten runs in a row stay below 7 mm, or the owner has chosen another limit #agent #phase/3
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
 
 ### Later versions
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-012 README and guide: a quick start that was followed from a fresh clone, and seven pages in `docs/guide/`; the windows were not tried for it #agent #phase/3 ✅ 2026-12-27 [PR #20](https://github.com/MaciejSulewski/LabRat/pull/20)
 - [x] T-011 The `half` robot; both robots finish `simple` with both algorithms, `half` within 6 mm of each centre and `classic` within 14 mm #agent #phase/3 ✅ 2026-12-27 [PR #19](https://github.com/MaciejSulewski/LabRat/pull/19)
 - [x] T-015 Correct the driven distance where a side wall begins or ends; the worst of 351 moves on `simple` and `island` ended 10.6 mm off, and a turn after a long straight is tested #agent #phase/3 ✅ 2026-12-27 [PR #18](https://github.com/MaciejSulewski/LabRat/pull/18)
 - [x] T-010 `navigator`, `referee`, RViz and the end-to-end test; the classic robot searches, returns and does a speed run on `tiny` and `simple` #agent #phase/2 ✅ 2026-12-27 [PR #16](https://github.com/MaciejSulewski/LabRat/pull/16)
