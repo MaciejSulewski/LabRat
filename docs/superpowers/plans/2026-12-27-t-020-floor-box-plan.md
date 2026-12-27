@@ -45,11 +45,12 @@ With the box, the routes of `test_driving.py`, worst stop in mm:
 | `half` | 8 | 5.0 | 3.4 | 9.1 |
 | `classic` | 4 | 8.1 | 3.6 | 18.2 |
 
-The smoke test printed 1.0216 eight times out of eight. The box does not slow the simulation down: 1.8 to 2.9 times real time without the cap, the plane 1.6 to 2.9 (six runs each).
+A fifth round of `classic`, in the test of Task 1, had 8.5 mm on `island`. The smoke test printed 1.0216 or 1.0221 in 25 runs, and 1.0016 in six runs without the wheel error. The box does not slow the simulation down: 1.8 to 2.9 times real time without the cap, the plane 1.6 to 2.9 (six runs each).
 
 ## Calls [call]
 
 - A box instead of another detector: only bullet casts the rays of the CPU lidar ([[ADR-002 CPU lidar]]).
+- The plane had no end, the box ends 5 m from the corner of the maze. That is 27 cells of `classic`; a contest maze has 16.
 - The visual of the floor stays a plane: it has no part in the physics.
 - `PLACE_LIMITS` stay as they are. With the box, 8 mm for `half` is above all 120 stops measured and below a run without the correction at wall ends.
 - The upper bound of the smoke test goes from 1.05 to 1.025, so that the slip of the plane (1.028 for `classic`) fails it.

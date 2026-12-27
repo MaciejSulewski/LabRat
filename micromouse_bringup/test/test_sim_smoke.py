@@ -103,7 +103,7 @@ class TestSimulation(unittest.TestCase):
         print(f'odom / ground truth = {wheels:.4f} m / {truth:.4f} m = {wheels / truth:.4f}')
         # North, not just anywhere.
         self.assertGreater(self.truth[end][1] - self.truth[start][1], 0.29)
-        # Measured: without the wheel error the ratio was up to 1.0100, with it 1.022.
+        # Measured: without the wheel error the ratio was 1.0016, with it 1.022.
         self.assertGreater(wheels / truth, 1.015)
         # More would mean that the wheels slip: a plane as floor gave up to 1.028 (T-020).
         self.assertLess(wheels / truth, 1.025)
