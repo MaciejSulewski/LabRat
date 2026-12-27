@@ -12,7 +12,6 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-017 A mouse that drove past the middle of the cell comes back, or the move fails. Now `motion` reports success however far past it is: with a pause of 0.3 to 0.4 s put into the node just before the end, `half` stopped 15 to 31 mm too far. Probably the reason why `test_driving.py` failed once (23 mm, 2026-12-27). Done when: a fast test shows the overshoot corrected or reported #agent #phase/3
 - [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
 
 ## Next
@@ -25,6 +24,7 @@ Rules:
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-017 A mouse that drove past the middle of the cell comes back, or the move fails; with a pause of 0.35 s before the end of every move `half` stopped within 2.4 mm along the corridor instead of 17 to 25 mm too far #agent #phase/3 ✅ 2026-12-27 [PR #24](https://github.com/MaciejSulewski/LabRat/pull/24)
 - [x] T-018 `half` drives with a clear margin: `motion` stops at the middle of the cell instead of 2 mm before it; ten rounds stayed below 6.3 mm. The limit went to 7 mm and, in T-017, after 7.0 mm in its gates, back to 8 mm #agent #phase/3 ✅ 2026-12-27 [PR #23](https://github.com/MaciejSulewski/LabRat/pull/23)
 - [x] T-012 README and guide: a quick start that was followed from a fresh clone, and seven pages in `docs/guide/`; the windows were not tried for it #agent #phase/3 ✅ 2026-12-27 [PR #20](https://github.com/MaciejSulewski/LabRat/pull/20)
 - [x] T-011 The `half` robot; both robots finish `simple` with both algorithms, `half` within 6 mm of each centre and `classic` within 14 mm #agent #phase/3 ✅ 2026-12-27 [PR #19](https://github.com/MaciejSulewski/LabRat/pull/19)
