@@ -44,10 +44,9 @@ ISLAND = [*cell_by_cell(N, N, E, N, W, N, E, N, N, N, E),
 TIME_LIMIT = 180
 # For each robot, the furthest it may end from the middle of the cell (m): with no wall ahead,
 # and with one. A wall ahead corrects the wheel error, so there the mouse must end closer.
-# With the correction classic was within 5 mm, without it 10 mm and more off after three cells.
 # half is half the size of classic, so it gets about half the limits.
-# classic on island is the run that shows a lost correction at wall ends (about 18 mm without it).
-# half was 9 mm off without it, and up to 5 mm with it.
+# island also shows a lost correction at wall ends. With it classic was up to 9 mm off and half
+# up to 5 mm; without it, in one run each, 18 and 9 mm.
 PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.008, 0.004)}
 YAW_LIMIT = math.radians(5)
 # The truth is read this many simulated seconds after the stop, when the mouse is at rest.
