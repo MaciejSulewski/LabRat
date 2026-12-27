@@ -22,3 +22,5 @@ motion:
   stuck_time: 3.0
   # A number of the sensor, not of the size, so the same as for classic.
   wall_end_reach: 0.010
+  # Half that of classic, as the size is.
+  side_limit: 0.0025

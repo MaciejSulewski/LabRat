@@ -71,15 +71,6 @@ def edge_error(place, begins, cell_size, reach) -> float:
     return math.remainder(place - edge, cell_size)
 
 
-def near_border(place, cell_size, reach) -> bool:
-    """
-    Tell if place is within reach of a border between cells.
-
-    place is measured along the corridor from the middle of any cell.
-    """
-    return abs(math.remainder(place - cell_size / 2, cell_size)) <= reach
-
-
 def front_error(ranges, cell_size, wall_thickness, lidar_x) -> float | None:
     """Return the metres still to drive to the middle of a cell with a wall ahead, or None."""
     centred = _side_distance(cell_size, wall_thickness) - lidar_x
