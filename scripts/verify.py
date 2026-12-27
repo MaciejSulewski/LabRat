@@ -30,9 +30,16 @@ def result_files(root, build):
     return files
 
 
+def has_tests(file):
+    try:
+        return bool(ElementTree.parse(file).findall('.//testcase'))
+    except (FileNotFoundError, ElementTree.ParseError):
+        # ParseError: empty, or cut off when the test run was killed.
+        return False
+
+
 def without_tests(files):
-    return [file for file in files
-            if not file.is_file() or not ElementTree.parse(file).findall('.//testcase')]
+    return [file for file in files if not has_tests(file)]
 
 
 WORKSPACE = workspace(ROOT)

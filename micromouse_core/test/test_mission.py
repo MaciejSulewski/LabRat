@@ -146,6 +146,13 @@ def test_the_speed_path_is_the_cells_really_driven():
     assert mission.next_move() == Move(Heading.E, 2, True)
 
 
+def test_arriving_in_the_same_cell_counts_it_once_in_the_speed_path():
+    mission = before_the_speed_run()
+    mission.next_move()
+    mission.arrived(mission.cell, Heading.N)
+    assert mission.speed_path == [(0, 0)]
+
+
 def test_a_wrong_arrival_is_planned_from_where_the_mouse_is():
     mission = before_the_speed_run()
     mission.next_move()
@@ -310,8 +317,9 @@ def test_a_broken_cell_values_is_named_in_the_error():
         corridor(algorithm).cell_values()
 
 
-@pytest.mark.parametrize('answer', [None, {(0, 0): 1.5}, {(0, 0): 'far'}])
-def test_cell_values_that_are_not_whole_numbers_are_named_in_the_error(answer):
+@pytest.mark.parametrize('answer', [
+    None, {(0, 0): 1.5}, {(0, 0): 'far'}, {(0, 0): 2**31}, {(0, 0): -2**31 - 1}])
+def test_cell_values_no_message_can_carry_are_named_in_the_error(answer):
     algorithm = stand_in(flood_fill.next_heading, 'broken')
     algorithm.cell_values = lambda known, targets: answer
     with pytest.raises(AlgorithmError, match='"broken"'):
