@@ -5,20 +5,26 @@ import rclpy
 from rclpy.executors import ExternalShutdownException
 
 
-def _first_ctrl_c(*_):
-    """Leave the first Ctrl+C to rclpy, which shuts down; a second one interrupts at once."""
-    signal.signal(signal.SIGINT, signal.default_int_handler)
-
-
 def spin(node_class):
     """Run one node until Ctrl+C."""
-    # Not Python's own handler: a KeyboardInterrupt at any line, also while rclpy builds a
-    # Task, ends in a traceback from rclpy. rclpy.init calls this handler after its own.
-    signal.signal(signal.SIGINT, _first_ctrl_c)
+    spinning = False
+
+    def on_ctrl_c(*_):
+        """Raise only until the node spins; a second Ctrl+C always interrupts."""
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        # Then rclpy shuts down by itself, and a KeyboardInterrupt at any line, also while
+        # rclpy builds a Task, would end in a traceback from rclpy.
+        if not spinning:
+            raise KeyboardInterrupt
+
     try:
+        # rclpy.init calls this handler after its own.
+        signal.signal(signal.SIGINT, on_ctrl_c)
         with rclpy.init():
             try:
-                rclpy.spin(node_class())
+                node = node_class()
+                spinning = True
+                rclpy.spin(node)
             except RuntimeError:
                 # Ctrl+C may end the context while rclpy takes a message, which raises this.
                 if rclpy.ok():

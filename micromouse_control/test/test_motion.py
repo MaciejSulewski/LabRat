@@ -464,8 +464,16 @@ def test_ctrl_c_ends_without_a_traceback(robot):
     assert 'Traceback' not in errors and 'Warning' not in errors
 
 
+@pytest.fixture
+def sigint_handler():
+    """Put back the handler of Ctrl+C that main(), run in this process, leaves behind."""
+    before = signal.getsignal(signal.SIGINT)
+    yield
+    signal.signal(signal.SIGINT, before)
+
+
 @pytest.mark.parametrize('stopped', [True, False])
-def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, stopped):
+def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, sigint_handler, stopped):
     # What rclpy raised in Gazebo runs when Ctrl+C came while it took a message.
     def spin(node):
         if stopped:
@@ -481,7 +489,7 @@ def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, stopped):
             motion.main()
 
 
-def test_the_first_ctrl_c_raises_nothing_and_the_second_does(monkeypatch):
+def test_the_first_ctrl_c_raises_nothing_and_the_second_does(monkeypatch, sigint_handler):
     # A KeyboardInterrupt while rclpy builds a Task ends in a traceback from its __del__.
     went_on = []
 
@@ -497,11 +505,44 @@ def test_the_first_ctrl_c_raises_nothing_and_the_second_does(monkeypatch):
 
     monkeypatch.setattr(motion, 'Motion', lambda: None)
     monkeypatch.setattr(rclpy, 'spin', spin)
-    before = signal.getsignal(signal.SIGINT)
-    try:
-        motion.main()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        signal.signal(signal.SIGINT, before)
+    motion.main()
     assert went_on == ['after the first', False]
+
+
+def test_ctrl_c_during_init_ends_before_a_node_is_made(monkeypatch, sigint_handler):
+    # rclpy installs its handler only at the end of init: this Ctrl+C is Python's to raise.
+    made = []
+    init = rclpy.init
+
+    def interrupted_init():
+        signal.raise_signal(signal.SIGINT)
+        return init()
+
+    monkeypatch.setattr(rclpy, 'init', interrupted_init)
+    monkeypatch.setattr(motion, 'Motion', lambda: made.append(True))
+    monkeypatch.setattr(rclpy, 'spin', lambda node: None)
+    motion.main()
+    assert not made
+
+
+def test_ctrl_c_in_the_constructor_ends_it_there(monkeypatch, sigint_handler):
+    went_on = []
+
+    def node():
+        signal.raise_signal(signal.SIGINT)
+        went_on.append(True)
+
+    monkeypatch.setattr(motion, 'Motion', node)
+    monkeypatch.setattr(rclpy, 'spin', lambda node: None)
+    motion.main()
+    assert not went_on
+
+
+def test_ctrl_c_as_the_action_server_is_made_ends_without_an_error(monkeypatch, sigint_handler):
+    values = [Parameter(name, value=value) for name, value in PARAMETERS.items()]
+    monkeypatch.setattr(motion, 'Motion', lambda: Motion(parameter_overrides=values))
+    monkeypatch.setattr(motion, 'ActionServer',
+                        lambda *args, **options: signal.raise_signal(signal.SIGINT))
+    # Without it a main() that goes on would spin for ever.
+    monkeypatch.setattr(rclpy, 'spin', lambda node: None)
+    motion.main()

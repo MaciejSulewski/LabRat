@@ -145,7 +145,9 @@ class Motion(Node):
 
     def destroy_node(self):
         # Node does not do this; the server's own timer would outlive the clock it uses.
-        self.server.destroy()
+        # A node whose constructor was interrupted by Ctrl+C has no server yet.
+        if hasattr(self, 'server'):
+            self.server.destroy()
         super().destroy_node()
 
     # Goals
