@@ -91,7 +91,8 @@ class TestSimulation(unittest.TestCase):
 
         self.spin_until(driven, '0.3 m of driving')
         self.drive.publish(Twist())
-        # The wheels are counted at 100 Hz: in the middle 10 ms of simulated time between stamps.
+        # The wheels are counted at 100 Hz: the median gap between stamps is 10 ms of simulated
+        # time.
         stamps = sorted(self.odom)
         gap = statistics.median(later - stamp for stamp, later in zip(stamps, stamps[1:]))
         self.assertAlmostEqual(gap / 1e9, 0.01, delta=0.001)

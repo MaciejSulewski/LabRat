@@ -59,7 +59,7 @@ class TestEndToEnd(unittest.TestCase):
             self.assertLess(time.monotonic(), self.end, f'no {what} within {TIME_LIMIT} s')
             rclpy.spin_once(self.node, timeout_sec=0.1)
 
-    def test_the_run_of_tiny(self):
+    def test_the_run_of_tiny(self, robot):
         results = []
         self.node.create_subscription(
             RunResult, '/run_result', results.append,
@@ -69,11 +69,13 @@ class TestEndToEnd(unittest.TestCase):
         print(f'{result.outcome}: search {result.search_time:.2f} s, '
               f'speed run {result.speed_run_time:.2f} s, {result.cells_visited} cells, '
               f'path of {result.path_length} moves')
+        # A launch argument that got lost would leave the default robot.
+        self.assertEqual(result.robot, robot)
         self.assertEqual(result.outcome, 'FINISHED')
         self.assertGreater(result.speed_run_time, 0)
         self.assertLess(result.speed_run_time, result.search_time)
-        # Only these two counts are compared, not the way itself, with those of the same run with
-        # exact walls and exact moves.
+        # Only the two counts are compared, not the way itself, with a run that has exact walls and
+        # exact moves.
         perfect = solve(load_maze('tiny'), flood_fill)
         self.assertEqual((result.cells_visited, result.path_length),
                          (len(perfect.visited), len(perfect.speed_path) - 1))
