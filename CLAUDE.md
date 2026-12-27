@@ -32,7 +32,7 @@ Rules for Claude Code in this repository. Project description, design and status
 
 ## Gates
 
-- `source /opt/ros/lyrical/setup.bash && python3 scripts/verify.py` runs every gate and prints each exit code. CI runs the same script. It must pass on the branch head before a PR and before a merge. A docs-only commit on top needs the ledger check and a green CI `build`, not a second `verify`.
+- `source /opt/ros/lyrical/setup.bash && python3 scripts/verify.py` runs every gate and prints each exit code. CI runs the same script, except for a change in `docs/` only, where it runs the ledger check alone. It must pass on the branch head before a PR and before a merge. A docs-only commit on top needs the ledger check and a green CI `build`, not a second `verify`.
 - Run it yourself and quote the exit codes; do not trust only a subagent's report.
 - A new kind of check becomes a gate in `scripts/verify.py`, not a separate CI step. Every new check is shown failing once against a deliberate break, then restored.
 

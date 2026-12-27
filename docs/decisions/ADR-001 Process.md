@@ -8,6 +8,6 @@ date: 2026-12-26
 
 **Why:** It worked there, and the owner asked for the same flow.
 
-**What differs:** scripts and the guard hook are in Python, because a ROS 2 machine always has it and Node is not installed. CI runs `verify` itself in the `ros:lyrical` container, so the two cannot drift apart. The content reviewer checks the guide against the code and public sources.
+**What differs:** scripts and the guard hook are in Python, because a ROS 2 machine always has it and Node is not installed. CI runs `verify` itself in the `ros:lyrical` container, so the two cannot drift apart; for a change in `docs/` only it runs the ledger check alone (T-022). The content reviewer checks the guide against the code and public sources.
 
 **Alternatives:** the owner merges every PR (slower; already delegated there). See [[Project Plan]].

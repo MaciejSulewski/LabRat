@@ -21,7 +21,7 @@ LabRat/                 cloned into ~/ros2_ws/src
   .claude/              agents, skills, guard hook
   .github/              CI, dependabot
   docs/                 this vault
-  scripts/verify.py     every gate; CI runs the same script
+  scripts/verify.py     every gate; CI runs the same script (docs/ only: ledger check)
   scripts/check_ledger.py
   micromouse_core/         mazes, algorithms, mission, offline runner (no ROS)
   micromouse_msgs/         messages and the Move action
