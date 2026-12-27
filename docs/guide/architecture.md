@@ -46,7 +46,7 @@ The **true position** comes from Gazebo on `/ground_truth`. A real mouse has not
 5. `navigator` asks the algorithm: from this cell, facing this way, where next? The algorithm answers north, east, south or west.
 6. `navigator` publishes the map on `/known_maze`, and as a drawing for RViz on `/known_maze_markers`.
 7. `navigator` sends the next `/move` goal: a direction, a number of cells, and whether to drive fast.
-8. `motion` turns, then drives. Each `/scan` message, 50 per simulated second, is one step of its control: work out the position, choose the speed of the wheels. Then step 1 comes again.
+8. `motion` turns, then drives. Each `/scan` message, 50 per simulated second, is one step of its control: work out the position, choose the speed of the wheels. If `motion` is held up, it skips to the newest scan. Then step 1 comes again.
 
 ## Phases and outcomes
 

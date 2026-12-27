@@ -54,7 +54,7 @@ The room left must cover the error of the position too. It was up to 13 mm for `
 This is how `half` was made from `classic`:
 
 - **Sizes: halved.** Cell, walls, body, wheels, `lidar_x` and also `lidar_noise`. The sizes of its maze come from the [half-size rules](https://ntf.or.jp/mouse/micromouse2014/kitei_half_since2014-EN.html). `wheel_radius_error` is a share and `gyro_noise` is about turning, so both stayed.
-- **Speeds: lower, but not halved.** `search_speed` 0.15 instead of 0.25, `fast_speed` 0.3 instead of 0.5, `acceleration` 0.4 instead of 0.5.
+- **Speeds: lower, but not halved.** `search_speed` 0.15 instead of 0.25, `fast_speed` 0.3 instead of 0.5, `acceleration` 0.4 instead of 0.5. Above 4 cells per second or so (0.75 m/s with the cell of `classic`), the mouse drives more than a twelfth of a cell between two scans (50 a second), and `motion` no longer uses the ends of walls.
 - **`turn_speed`, `turn_gain` and `stuck_time`: the same.** A turn is the same angle for a small mouse.
 - **`steer_gain`: doubled**, from 10 to 20. It says how far to point back to the centre line for each metre beside it. For `half` a metre is twice as many cells.
 - **`side_limit`: halved**, from 5 mm to 2.5 mm. It is the most by which one reading of a side wall may differ from what `motion` expects. A beam that meets the end of a wall reads too much, and this limit holds such a reading back. With the 5 mm of `classic`, `half` was pushed too far aside.
@@ -81,7 +81,7 @@ cd ~/ros2_ws
 python3 -m pytest -s src/LabRat/micromouse_bringup/test/test_driving.py
 ```
 
-It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken, run the test again first. A single large error in many runs can be a [known fault](staying-centred.md) of `motion`, not of your numbers. If it comes back:
+It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken or a move fails, run the test again first, as the computer may have held `motion` up; see "A late stop" in [How the mouse stays centred](staying-centred.md). If it comes back:
 
 - The mouse swings from side to side or drifts to one side: look at `steer_gain` and `side_limit`.
 - It stops short or too far: look at the speeds and `acceleration`.
