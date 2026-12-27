@@ -1,17 +1,20 @@
 """The whole run: gazebo.launch.py, the three nodes, the Gazebo window and RViz."""
 import os
 from pathlib import Path
+import tempfile
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
-                            OpaqueFunction, Shutdown)
+                            OpaqueFunction, RegisterEventHandler, Shutdown)
 from launch.conditions import IfCondition
+from launch.event_handlers import OnShutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from micromouse_bringup.options import (check_options, motion_parameters,
-                                        navigator_parameters, referee_parameters)
+                                        navigator_parameters, referee_parameters, rviz_view)
+import yaml
 
 
 def check(context):
@@ -32,10 +35,27 @@ def start_nodes(context):
             for name, parameters in nodes.items()]
 
 
-def generate_launch_description():
+def start_rviz(context):
+    """Start RViz with sim.rviz, its view framed for the maze and robot of this run."""
+    maze, robot = (LaunchConfiguration(name).perform(context) for name in ('maze', 'robot'))
     share = Path(get_package_share_directory('micromouse_bringup'))
+    config = yaml.safe_load((share / 'config' / 'sim.rviz').read_text())
+    config['Visualization Manager']['Views']['Current'].update(rviz_view(maze, robot))
+    with tempfile.NamedTemporaryFile('w', suffix='.rviz', delete=False) as file:
+        yaml.safe_dump(config, file)
+    view = Path(file.name)
     # RViz aborts under Wayland, so it alone is told to use X11.
     rviz_environment = {'QT_QPA_PLATFORM': 'xcb'} if os.environ.get('WAYLAND_DISPLAY') else {}
+    return [
+        ExecuteProcess(cmd=['rviz2', '-d', str(view), '--ros-args', '-p', 'use_sim_time:=true'],
+                       additional_env=rviz_environment),
+        RegisterEventHandler(OnShutdown(
+            on_shutdown=lambda event, context: view.unlink(missing_ok=True))),
+    ]
+
+
+def generate_launch_description():
+    share = Path(get_package_share_directory('micromouse_bringup'))
     return LaunchDescription([
         DeclareLaunchArgument('maze', default_value='simple', description='Maze file name'),
         DeclareLaunchArgument('robot', default_value='classic', description='Robot name'),
@@ -49,8 +69,5 @@ def generate_launch_description():
             PythonLaunchDescriptionSource(str(share / 'launch' / 'gazebo.launch.py'))),
         OpaqueFunction(function=start_nodes),
         ExecuteProcess(cmd=['gz', 'sim', '-g'], condition=IfCondition(LaunchConfiguration('gui'))),
-        ExecuteProcess(cmd=['rviz2', '-d', str(share / 'config' / 'sim.rviz'),
-                            '--ros-args', '-p', 'use_sim_time:=true'],
-                       additional_env=rviz_environment,
-                       condition=IfCondition(LaunchConfiguration('rviz'))),
+        OpaqueFunction(function=start_rviz, condition=IfCondition(LaunchConfiguration('rviz'))),
     ])

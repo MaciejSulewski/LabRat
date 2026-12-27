@@ -38,7 +38,8 @@ Visualization Manager:
       Name: Current View
       Target Frame: <Fixed Frame>
       Value: TopDownOrtho (rviz_default_plugins)
-      # North up. Pixels per metre, and the middle of the classic 8x8 maze (1.44 m wide).
+      # North up. Scale is pixels per metre, X and Y the middle of the view. sim.launch.py sets
+      # all three to fit the maze it runs; these are for the classic 8x8 maze (1.44 m wide).
       Angle: 0
       Scale: 500
       X: 0.72
