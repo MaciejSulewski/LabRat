@@ -108,4 +108,6 @@ A file you deleted stays installed. Delete it in `~/ros2_ws/install/` too, and f
 
 **In RViz.** The launch gives RViz a temporary copy of the view, fitted to the maze, and deletes it at the end. "Save Config" writes to that copy, so the change is lost. The lasting file is [`micromouse_bringup/config/sim.rviz`](../../micromouse_bringup/config/sim.rviz). Build again after you change it. The launch always sets the middle and the scale of the view itself.
 
+**In the Gazebo window.** The launch starts it with its own config, so layout changes saved in the window are not used.
+
 Back to the start: [What is micromouse?](what-is-micromouse.md)

@@ -104,7 +104,7 @@ def assert_camera_sees_the_middle(maze_name, robot_name, width, height):
     assert (x + reach * math.cos(yaw), y + reach * math.sin(yaw)) == pytest.approx(
         (width / 2, height / 2), abs=1e-6)
     # Far enough for the longer side.
-    assert math.hypot(reach, z) == pytest.approx(1.5 * max(width, height))
+    assert math.hypot(reach, z) == pytest.approx(1.0 * max(width, height))
 
 
 @pytest.mark.parametrize('maze, robot, side', [

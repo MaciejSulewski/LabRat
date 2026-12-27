@@ -77,7 +77,7 @@ def gazebo_camera(maze_name: str, robot_name: str) -> str:
     maze = load_maze(maze_name)
     cell = _robot_file(robot_name)['robot']['cell_size']
     width, height = maze.width * cell, maze.height * cell
-    pitch, distance = 0.9, 1.5 * max(width, height)
+    pitch, distance = 0.9, 1.0 * max(width, height)
     y = height / 2 - distance * math.cos(pitch)
     z = distance * math.sin(pitch)
     return f'{width / 2} {y} {z} 0 {pitch} {math.pi / 2}'
