@@ -1,6 +1,7 @@
 import math
 
-from micromouse_control.sensing import front_error, side_offset, speed_at, walls_from_scan
+from micromouse_control.sensing import (edge_error, front_error, LEFT, RIGHT, side_beam_place,
+                                        side_offset, side_walls, speed_at, walls_from_scan)
 from micromouse_core.known_maze import Wall
 from micromouse_core.maze import Heading
 import pytest
@@ -54,6 +55,24 @@ def test_one_side_wall_is_enough(ranges):
 
 def test_no_side_wall_no_offset():
     assert side_offset([INF, INF, 0.039, INF, 0.264], *SIZES) is None
+
+
+def test_side_walls_right_only():
+    assert side_walls([0.084, INF, INF, INF, 0.264], *SIZES) == {RIGHT: True, LEFT: False}
+
+
+@pytest.mark.parametrize('index, place', [(RIGHT, 0.053162), (LEFT, 0.036389)])
+def test_pointing_left_the_right_beam_meets_the_wall_further_ahead(index, place):
+    # 0.1 rad: 0.045 * cos + and - 0.084 * sin
+    assert side_beam_place(index, 0.1, *SIZES, 0.045) == pytest.approx(place, abs=1e-5)
+
+
+@pytest.mark.parametrize('begins, edge', [(True, 0.074), (False, 0.106)])
+@pytest.mark.parametrize('cells', [-3, 0, 2])
+def test_edge_error_is_how_far_the_place_is_past_the_edge(begins, edge, cells):
+    # The border is 0.09 from the middle of a cell, and a wall is seen 0.016 around it.
+    place = edge + cells * 0.18 + 0.005
+    assert edge_error(place, begins, 0.18, 0.016) == pytest.approx(0.005)
 
 
 def test_front_error():

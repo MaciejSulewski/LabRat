@@ -1,4 +1,4 @@
-"""The motion node against a fake robot with perfect wheels, on one executor."""
+"""The motion node against a fake robot on one executor, wheels perfect by default."""
 import math
 import os
 from pathlib import Path
@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 
 # colcon runs the tests of other packages at the same time. Those use domains 1 to 100.
 os.environ['ROS_DOMAIN_ID'] = '101'
@@ -55,6 +56,8 @@ class FakeRobot(Node):
         self.frozen = False
         self.silent = set()
         self.ranges = lambda: CORRIDOR
+        # The wheels count this many times the true distance.
+        self.odom_scale = 1.0
         self.speeds = [(0.0, 0.0)]
         self.walls, self.speeds_at_walls = [], []
         self.transforms, self.errors, self.feedback = [], [], []
@@ -98,8 +101,8 @@ class FakeRobot(Node):
     def odometry(self):
         """Return the pose in a frame that begins at the start, looking along its x."""
         odometry = Odometry()
-        odometry.pose.pose.position.x = self.y - 0.09
-        odometry.pose.pose.position.y = 0.09 - self.x
+        odometry.pose.pose.position.x = self.odom_scale * (self.y - 0.09)
+        odometry.pose.pose.position.y = self.odom_scale * (0.09 - self.x)
         yaw = self.yaw - math.pi / 2
         odometry.pose.pose.orientation.z = math.sin(yaw / 2)
         odometry.pose.pose.orientation.w = math.cos(yaw / 2)
@@ -285,6 +288,60 @@ def test_bad_goals_do_not_disturb_the_move(mouse):
     assert not mouse.send_goal(Heading.S, 2).accepted
     assert not mouse.send_goal(Heading.N, 255).accepted
     assert mouse.finish(mouse.start_move(Heading.N, 1)) == (True, 0, 2)
+
+
+def right_wall_beside_every_second_cell(mouse):
+    """Return the scan of a mouse facing north: a right wall beside cells 1, 3 and 5."""
+    sensor = mouse.y + CONFIG['robot']['lidar_x']
+    # The beam sees a wall 16 mm past the borders of its cell.
+    wall = any(cell * 0.18 - 0.016 < sensor < (cell + 1) * 0.18 + 0.016 for cell in (1, 3, 5))
+    return [0.084 if wall else math.inf, math.inf, math.inf, math.inf, math.inf]
+
+
+def test_ends_of_side_walls_correct_the_distance(mouse):
+    # Without the correction the mouse stops 50 mm short.
+    mouse.odom_scale = 1.05
+    mouse.ranges = lambda: right_wall_beside_every_second_cell(mouse)
+    assert mouse.finish(mouse.start_move(Heading.N, 6), 10) == (True, 0, 6)
+    assert (mouse.x, mouse.y) == pytest.approx((0.09, 1.17), abs=0.008)
+
+
+def test_a_change_across_a_turn_is_no_end_of_a_wall(mouse):
+    # A right wall while the mouse faces north, none while it faces east.
+    mouse.ranges = lambda: [0.084 if mouse.yaw > 1.0 else math.inf, *[math.inf] * 4]
+    assert mouse.finish(mouse.start_move(Heading.N, 1)) == (True, 0, 1)
+    assert mouse.finish(mouse.start_move(Heading.E, 1)) == (True, 1, 1)
+    assert (mouse.x, mouse.y) == pytest.approx((0.27, 0.27), abs=0.004)
+
+
+def scan_north(node, to_go, right, left):
+    """Let the node take in a scan, to_go metres before a target; return what is left then."""
+    target = (0.09, 0.27)
+    if to_go is not None:
+        node.pose.y = target[1] - to_go
+    wall = {True: 0.084, False: math.inf}
+    ranges = [wall[right], math.inf, math.inf, math.inf, wall[left]]
+    node._correct_edges(LaserScan(ranges=ranges), target, 0.0)
+    return target[1] - node.pose.y
+
+
+# A wall is last seen at -0.074 from the target, the sensor is 0.045 ahead of the axle.
+@pytest.mark.parametrize('lefts, left_to_go', [
+    # Both walls end in one scan, 10 mm later than expected: moved back once, not twice.
+    ((True, False), 0.114),
+    # The left one a scan later, the mouse not moved: the last scan has moved with the pose,
+    # so this edge is 5 mm off and not 10 mm.
+    ((True, True, False), 0.119),
+])
+def test_two_ends_of_walls(mouse, lefts, left_to_go):
+    node = next(node for node in mouse.executor.get_nodes() if node.get_name() == 'motion')
+    node.move = SimpleNamespace(heading=Heading.N, sides={})
+    scan_north(node, 0.114, True, lefts[0])
+    result = scan_north(node, 0.104, False, lefts[1])
+    for left in lefts[2:]:
+        result = scan_north(node, None, False, left)
+    node.move = None
+    assert result == pytest.approx(left_to_go)
 
 
 def test_ctrl_c_ends_without_a_traceback(robot):

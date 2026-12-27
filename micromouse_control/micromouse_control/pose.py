@@ -48,10 +48,12 @@ class Pose:
 
     def correct_front(self, target, heading: Heading, error: float):
         """Pull the pose towards the distance to go measured from the front wall."""
-        forward = FRONT_TRUST * (self.to_go(target, heading)[0] - error)
+        self.move_along(heading, FRONT_TRUST * (self.to_go(target, heading)[0] - error))
+
+    def move_along(self, heading: Heading, distance: float):
         dx, dy = STEPS[heading]
-        self.x += forward * dx
-        self.y += forward * dy
+        self.x += distance * dx
+        self.y += distance * dy
 
     def _move_left(self, heading, distance):
         dx, dy = STEPS[heading]

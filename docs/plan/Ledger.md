@@ -12,7 +12,6 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-015 Correct the driven distance where a side wall begins or ends. Done when: no move on `simple` or `island` ends more than 15 mm off, and a turn after a long straight is tested. Needs T-010 #agent #phase/3
 - [ ] T-011 The `half` robot. Done when: all four robot and algorithm combinations are recorded on `simple`. Needs T-010, T-015 #agent #phase/3
 - [ ] T-012 README and guide. Done when: the README steps work from a fresh clone and the content review is clean. Needs T-011 #agent #phase/3
 
@@ -24,6 +23,7 @@ Rules:
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-015 Correct the driven distance where a side wall begins or ends; the worst of 351 moves on `simple` and `island` ended 10.6 mm off, and a turn after a long straight is tested #agent #phase/3 ✅ 2026-12-27 [PR #18](https://github.com/MaciejSulewski/LabRat/pull/18)
 - [x] T-010 `navigator`, `referee`, RViz and the end-to-end test; the classic robot searches, returns and does a speed run on `tiny` and `simple` #agent #phase/2 ✅ 2026-12-27 [PR #16](https://github.com/MaciejSulewski/LabRat/pull/16)
 - [x] T-009 `Move` action, `Walls` message and the `motion` node; the classic robot drives through `tiny` within 12 mm of each centre #agent #phase/2 ✅ 2026-12-26 [PR #14](https://github.com/MaciejSulewski/LabRat/pull/14)
 - [x] T-008 World generator, `classic` robot, bridge and launch files; a headless simulation runs in `verify` and in CI #agent #phase/2 ✅ 2026-12-26 [PR #10](https://github.com/MaciejSulewski/LabRat/pull/10)

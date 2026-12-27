@@ -9,7 +9,8 @@ import time
 
 from geometry_msgs.msg import TransformStamped, Twist
 from micromouse_control.pose import angle_between, Pose
-from micromouse_control.sensing import front_error, side_offset, speed_at, walls_from_scan
+from micromouse_control.sensing import (edge_error, front_error, side_beam_place, side_offset,
+                                        side_walls, speed_at, walls_from_scan)
 from micromouse_control.spin import spin
 from micromouse_core.maze import Heading, STEPS, yaw_of
 from micromouse_msgs.action import Move
@@ -26,7 +27,7 @@ from tf2_ros import TransformBroadcaster
 
 WHOLE_NUMBERS = ('start_x', 'start_y', 'start_heading')
 NUMBERS = ('cell_size', 'wall_thickness', 'lidar_x', 'search_speed', 'fast_speed',
-           'acceleration', 'turn_speed', 'turn_gain', 'steer_gain', 'stuck_time')
+           'acceleration', 'turn_speed', 'turn_gain', 'steer_gain', 'stuck_time', 'wall_end_reach')
 
 # A turn is done below this error (rad), a drive with no more than this left (m).
 TURN_DONE = 0.01
@@ -72,6 +73,9 @@ class Drive:
         self.seen_cell = start
         self.turned = False
         self.total = None
+        # Per side beam (wall seen, place from the target along the corridor) in the last scan.
+        # Empty at the start: across a turn the beams look at other walls.
+        self.sides = {}
         self.start_watch()
 
     def start_watch(self):
@@ -100,6 +104,8 @@ class Motion(Node):
         self.cell_size = self.values['cell_size']
         self.wall_sizes = (self.cell_size, self.values['wall_thickness'])
         self.lidar_x = self.values['lidar_x']
+        # How far before and behind a border between cells a side beam sees a wall.
+        self.reach = self.values['wall_thickness'] / 2 + self.values['wall_end_reach']
         self.start_cell = (self.values['start_x'], self.values['start_y'])
         self.start_heading = Heading(self.values['start_heading'])
         self.pose = Pose(*self._centre(self.start_cell), yaw_of(self.start_heading))
@@ -252,8 +258,28 @@ class Motion(Node):
         yaw_error = angle_between(yaw_of(heading), self.pose.yaw)
         if offset is not None and abs(yaw_error) < SIDE_YAW_LIMIT:
             self.pose.correct_side(target, heading, offset, self.lidar_x)
+        self._correct_edges(scan, target, yaw_error)
         if ahead is not None:
             self.pose.correct_front(target, heading, ahead)
+
+    def _correct_edges(self, scan, target, yaw_error):
+        """Correct the driven distance where a side wall began or ended since the last scan."""
+        heading = self.move.heading
+        axle = -self.pose.to_go(target, heading)[0]
+        sides, errors = {}, []
+        for index, wall in side_walls(scan.ranges, *self.wall_sizes).items():
+            # yaw_error is the turn still to do, so the mouse points the other way.
+            place = axle + side_beam_place(index, -yaw_error, *self.wall_sizes, self.lidar_x)
+            sides[index] = (wall, place)
+            before = self.move.sides.get(index)
+            if before and before[0] != wall:
+                # The end of the wall is between the places of the two scans.
+                errors.append(edge_error((before[1] + place) / 2, wall, self.cell_size,
+                                         self.reach))
+        shift = sum(errors) / len(errors) if errors else 0.0
+        self.pose.move_along(heading, -shift)
+        # The places move with the pose, or the next end of a wall would count this error again.
+        self.move.sides = {index: (wall, place - shift) for index, (wall, place) in sides.items()}
 
     def _forward_speed(self, to_go):
         if self.move.total is None:

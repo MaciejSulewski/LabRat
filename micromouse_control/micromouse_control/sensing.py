@@ -42,6 +42,35 @@ def side_offset(ranges, cell_size, wall_thickness) -> float | None:
     return sum(offsets) / len(offsets) if offsets else None
 
 
+def side_walls(ranges, cell_size, wall_thickness) -> dict[int, bool]:
+    """Tell for the right and the left beam if it meets a side wall of this corridor."""
+    side = _side_distance(cell_size, wall_thickness)
+    return {index: _is_wall(ranges[index], side, cell_size) for index in (RIGHT, LEFT)}
+
+
+def side_beam_place(index, yaw_error, cell_size, wall_thickness, lidar_x) -> float:
+    """
+    Return how far ahead of the axle, along the corridor, a side beam meets the wall.
+
+    yaw_error is positive when the mouse points left of the corridor.
+    """
+    # Pointed to the left, the right beam meets the wall further ahead, the left one further back.
+    sign = 1 if index == RIGHT else -1
+    side = _side_distance(cell_size, wall_thickness)
+    return lidar_x * math.cos(yaw_error) + sign * side * math.sin(yaw_error)
+
+
+def edge_error(place, begins, cell_size, reach) -> float:
+    """
+    Return how far place is past the nearest place where a side wall is first or last seen.
+
+    place is measured along the corridor from the middle of any cell. A wall is first seen
+    (begins) reach before a border between cells, and last seen reach behind one.
+    """
+    edge = cell_size / 2 + (-reach if begins else reach)
+    return math.remainder(place - edge, cell_size)
+
+
 def front_error(ranges, cell_size, wall_thickness, lidar_x) -> float | None:
     """Return the metres still to drive to the middle of a cell with a wall ahead, or None."""
     centred = _side_distance(cell_size, wall_thickness) - lidar_x

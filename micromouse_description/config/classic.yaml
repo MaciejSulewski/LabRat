@@ -31,3 +31,5 @@ motion:
   steer_gain: 10.0
   # A move without progress for this long has failed, in seconds of simulated time.
   stuck_time: 3.0
+  # How far past the end of a wall the side beams still see it, in m. Measured in Gazebo.
+  wall_end_reach: 0.010
