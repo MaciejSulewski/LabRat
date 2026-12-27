@@ -47,7 +47,7 @@ half the passage  = (cell_size - wall_thickness) / 2
 | `classic` | 64 mm | 84 mm | 20 mm |
 | `half` | 32 mm | 42 mm | 10 mm |
 
-The room left must cover the error of the position too. It was at most 11.7 mm for `classic` and 5.3 mm for `half` in one complete run on `simple` per algorithm, but single moves can be further off, see [How the mouse stays centred](staying-centred.md).
+The room left must cover the error of the position too. It was at most 11.8 mm for `classic` and 6.1 mm for `half` in three runs on `simple` per robot, but single moves can be further off, see [How the mouse stays centred](staying-centred.md).
 
 ## Which numbers to measure or tune
 
@@ -81,7 +81,7 @@ cd ~/ros2_ws
 python3 -m pytest -s src/LabRat/micromouse_bringup/test/test_driving.py
 ```
 
-It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken or a move fails, run the test again first, as the computer may have held `motion` up, or the wheels may have slipped more than usual; see "A late stop" and "What is left" in [How the mouse stays centred](staying-centred.md). If it comes back:
+It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken or a move fails, run the test again first, as the computer may have held `motion` up; see "A late stop" in [How the mouse stays centred](staying-centred.md). If it comes back:
 
 - The mouse swings from side to side or drifts to one side: look at `steer_gain` and `side_limit`.
 - It stops short or too far: look at the speeds and `acceleration`.
