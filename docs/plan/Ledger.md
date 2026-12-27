@@ -12,10 +12,10 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
+- [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-019: can you explain every part? #me #phase/3
+- [ ] T-020 Find out why the wheels slip more in some simulations. In 2 of 12 the wheels counted 3.1 % too much instead of 1.8 % from start to end; there the mouse had settled 26 instead of 10 micrometres behind its start place before it moved. It costs `half` about 1.2 mm per cell; its worst stop in `test_driving.py` was 7.0 mm off instead of 5.0 mm. Done when: the cause is known and gone, or written down as a fact of the simulator #agent #phase/3
 
 ## Next
-- [ ] T-020 Find out why the wheels slip more in some simulations. In 2 of 12 the wheels counted 3.1 % too much instead of 1.8 % from start to end; there the mouse had settled 26 instead of 10 micrometres behind its start place before it moved. It costs `half` about 1.2 mm per cell; its worst stop in `test_driving.py` was 7.0 mm off instead of 5.0 mm. Done when: the cause is known and gone, or written down as a fact of the simulator #agent #phase/3
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
 
 ### Later versions
