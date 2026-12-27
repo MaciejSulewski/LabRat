@@ -15,6 +15,7 @@ Rules:
 - [ ] T-012 README and guide. Done when: the README steps work from a fresh clone and the content review is clean. Needs T-011 #agent #phase/3
 
 ## Next
+- [ ] T-016 The Gazebo window ends with the launch. Now it stays behind, busy, when the launch ends other than by Ctrl+C in its terminal, for example when a node dies. Done when: a test with `gui:=true` or an equal check shows no process left after a node dies. Needs T-010 #agent #phase/3
 - [ ] T-013 Review the guide and README from T-012: can you explain every part? #me #phase/3
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
 
