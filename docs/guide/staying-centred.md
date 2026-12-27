@@ -65,16 +65,16 @@ A corrected position does not move the mouse; it only tells `motion` where the m
 
 ## What it brings
 
-On long straights with no wall ahead, `classic` used to end up to 30 mm away from the middle of the cell. With all three corrections, the worst error was 13 mm for `classic` and 6 mm for `half`. That was one complete run on `simple` per robot and algorithm: a measurement, not a guarantee.
+On long straights with no wall ahead, `classic` used to end up to 30 mm away from the middle of the cell. With all three corrections, the worst error was 13 mm for `classic` and 6 mm for `half`. That was one complete run on `simple` per robot and algorithm: a measurement, not a guarantee. Those runs are older than a change that makes every move end about 1.5 mm closer to the middle.
 
 [test_driving.py](../../micromouse_bringup/test/test_driving.py) drives both robots through `tiny` and `island` and fails above these limits:
 
 | Robot | No wall ahead | Wall ahead | Direction |
 |---|---|---|---|
 | `classic` | 15 mm | 7 mm | 5 degrees |
-| `half` | 8 mm | 4 mm | 5 degrees |
+| `half` | 7 mm | 4 mm | 5 degrees |
 
-**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 to 5 mm per cell, until the next wall end or wall ahead. (Measured before the correction at wall ends existed.)
+**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 mm per cell, until the next wall end or wall ahead, measured on the two routes of the driving test.
 
 **A known fault.** If the computer holds `motion` up for a few tenths of a second just before the end of a move, the wheels keep turning and the mouse drives past the middle. `motion` does not drive back and still reports success. With a pause of 0.3 to 0.4 s put in on purpose, `half` stopped 15 to 31 mm too far. The driving test has failed once, with 23 mm, probably for this reason.
 

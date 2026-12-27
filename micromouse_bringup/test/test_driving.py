@@ -47,7 +47,8 @@ TIME_LIMIT = 180
 # and with one. A wall ahead corrects the wheel error, so there the mouse must end closer.
 # With the correction classic was within 5 mm, without it 10 mm and more off after three cells.
 # half is half the size of classic, so it gets about half the limits.
-PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.008, 0.004)}
+# classic on island is the run that shows a lost correction at wall ends (24 mm without it).
+PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.007, 0.004)}
 YAW_LIMIT = math.radians(5)
 # The truth is read this many simulated seconds after the stop, when the mouse is at rest.
 SETTLED = 0.2
