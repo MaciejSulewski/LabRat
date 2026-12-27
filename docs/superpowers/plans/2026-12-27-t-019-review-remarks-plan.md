@@ -76,4 +76,15 @@
 - [ ] **Step 5: `troubleshooting.md` (T-010).** After Ctrl+C the launch prints `process[...] was required`. That is normal: each node ends the launch when it ends.
 - [ ] **Step 6:** `python3 scripts/check_ledger.py` passes, links work; commit `docs: ...`.
 
-RUNS
+## Runs for Task 3 (2026-12-27)
+
+One complete run each on `simple`, without windows, two at a time, on the code of T-016 (T-018 and T-017 included). Simulated seconds; distance to the middle of the cell when `/walls` was sent.
+
+| Robot | Algorithm | Search | Speed run | Cells visited | Path | Worst place |
+|---|---|---|---|---|---|---|
+| `classic` | `flood_fill` | 52.36 | 30.36 | 37 | 22 | 11.7 mm |
+| `classic` | `wall_follower` | 94.82 | none | 45 | 56 | 10.9 mm |
+| `half` | `flood_fill` | 44.88 | 25.98 | 37 | 22 | 5.3 mm |
+| `half` | `wall_follower` | 80.52 | none | 44 | 56 | 5.3 mm |
+
+All ended with `FINISHED`. Without any error the wall follower visits 45 cells; why the referee counted 44 for `half` is not known.
