@@ -1,6 +1,7 @@
+from micromouse_bringup import options
 from micromouse_bringup.options import (check_options, motion_parameters,
                                         navigator_parameters, referee_parameters)
-from micromouse_core.maze import Heading, load_maze
+from micromouse_core.maze import Heading, load_maze, parse_maze
 import pytest
 
 
@@ -55,3 +56,17 @@ def test_what_drives_learns_no_maze_name_or_file(maze):
                    navigator_parameters(maze, 'classic', 'flood_fill')):
         for value in values.values():
             assert maze not in str(value) and '.txt' not in str(value)
+
+
+def test_rows_columns_and_goals_are_not_mixed_up(monkeypatch):
+    # The shipped mazes are square, so this one is wider than high.
+    maze = parse_maze('o---o---o---o\n'
+                      '|         G |\n'
+                      'o   o---o   o\n'
+                      '| S |     G |\n'
+                      'o---o---o---o\n')
+    monkeypatch.setattr(options, 'load_maze', lambda name: maze)
+    navigator = navigator_parameters('wide', 'classic', 'flood_fill')
+    assert (navigator['width'], navigator['height']) == (3, 2)
+    for values in (navigator, referee_parameters('wide', 'classic', 'flood_fill')):
+        assert (values['goal_x'], values['goal_y']) == ([2, 2], [0, 1])
