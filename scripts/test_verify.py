@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 import verify
 
@@ -37,6 +39,39 @@ def test_a_result_file_needs_at_least_one_test(tmp_path, cases, missing):
         result(tmp_path, 'pkg', cases)
     file = tmp_path / 'pkg/pytest.xml'
     assert verify.without_tests([file]) == ([file] if missing else [])
+
+
+@pytest.mark.parametrize('text', ['', '<testsuites><testsuite><testcase/>'])
+def test_an_empty_or_cut_off_result_is_no_tests(monkeypatch, capsys, tmp_path, text):
+    file = tmp_path / 'pytest.xml'
+    file.write_text(text)
+    monkeypatch.setattr(verify, 'RESULTS', [file])
+    gate = ([sys.executable, '-c', ''], tmp_path)
+    assert not verify.run_gates({'colcon-test': gate}, tmp_path)
+    assert 'FAIL colcon-test' in capsys.readouterr().out
+
+
+def test_a_colcon_test_that_leaves_no_result_fails(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(verify, 'RESULTS', [tmp_path / 'pytest.xml'])
+    gate = ([sys.executable, '-c', ''], tmp_path)
+    assert not verify.run_gates({'colcon-test': gate}, tmp_path)
+    assert 'no tests in' in capsys.readouterr().out
+
+
+def test_results_of_an_earlier_run_are_deleted_before_colcon_test(monkeypatch, tmp_path):
+    file = tmp_path / 'pytest.xml'
+    file.write_text('<testsuites/>')
+    left = []
+
+    def run_gates(gates, logs):
+        if 'colcon-test' in gates:
+            left.append(file.exists())
+        return True
+
+    monkeypatch.setattr(verify, 'RESULTS', [file])
+    monkeypatch.setattr(verify, 'run_gates', run_gates)
+    assert verify.main() == 0
+    assert left == [False]
 
 
 def test_lint_covers_every_package(tmp_path):

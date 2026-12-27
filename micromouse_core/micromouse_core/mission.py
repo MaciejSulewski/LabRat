@@ -82,7 +82,10 @@ class Mission:
         try:
             values = cell_values(known, set(self._targets()))
             # index refuses what is not a whole number; the message could not carry it.
-            return {cell: operator.index(number) for cell, number in values.items()}
+            numbers = {cell: operator.index(number) for cell, number in values.items()}
+            if any(not -2**31 <= number < 2**31 for number in numbers.values()):
+                raise OverflowError('a number does not fit in int32')
+            return numbers
         except Exception as error:
             raise self._error(f'failed: {error!r}') from error
 
@@ -123,6 +126,8 @@ class Mission:
     def _driven(self, cell):
         """Return the cells passed to get to cell: the whole planned straight, or cell alone."""
         move, self._speed_move = self._speed_move, None
+        if cell == self.cell:
+            return []
         if move:
             way = [self.cell]
             for _ in range(move.cells):

@@ -222,8 +222,6 @@ def test_rviz_gets_the_installed_view_framed_for_the_maze(monkeypatch, tmp_path)
     assert file.parent == tmp_path and file.suffix == '.rviz'
     given = yaml.safe_load(file.read_text())
     installed = yaml.safe_load((LAUNCH.parent / 'config' / 'sim.rviz').read_text())
-    view = given['Visualization Manager']['Views']['Current']
-    assert {key: view[key] for key in ('X', 'Y', 'Scale')} == rviz_view('tiny', 'half')
     installed['Visualization Manager']['Views']['Current'].update(rviz_view('tiny', 'half'))
     assert given == installed
     shut_down()

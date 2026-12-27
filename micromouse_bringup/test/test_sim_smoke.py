@@ -2,6 +2,7 @@
 import math
 import os
 from pathlib import Path
+import statistics
 import time
 import unittest
 
@@ -90,6 +91,11 @@ class TestSimulation(unittest.TestCase):
 
         self.spin_until(driven, '0.3 m of driving')
         self.drive.publish(Twist())
+        # The wheels are counted at 100 Hz: the median gap between stamps is 10 ms of simulated
+        # time.
+        stamps = sorted(self.odom)
+        gap = statistics.median(later - stamp for stamp, later in zip(stamps, stamps[1:]))
+        self.assertAlmostEqual(gap / 1e9, 0.01, delta=0.001)
         both = sorted(self.odom.keys() & self.truth.keys())
         start, end = both[0], both[-1]
         wheels = math.dist(self.odom[start], self.odom[end])

@@ -424,11 +424,9 @@ def test_ctrl_c_ends_without_a_traceback():
             while not fake.goals:
                 assert time.monotonic() < end and process.poll() is None
                 executor.spin_once(timeout_sec=0.05)
-            # Answer the goal and give the node time to take the answer and go idle: a
-            # signal that lands while rclpy takes it ends in a traceback from inside rclpy.
+            # Answer the goal, so that the node is waiting for the end of the move.
             for _ in range(10):
                 executor.spin_once(timeout_sec=0.05)
-            time.sleep(0.3)
             process.send_signal(signal.SIGINT)
             errors = process.communicate(timeout=10)[1]
         finally:

@@ -15,7 +15,7 @@ from ament_index_python.packages import get_package_share_directory  # noqa: E40
 from geometry_msgs.msg import Twist  # noqa: E402
 from micromouse_control import motion  # noqa: E402
 from micromouse_control.motion import Motion  # noqa: E402
-from micromouse_control.pose import angle_between  # noqa: E402
+from micromouse_control.pose import angle_between, SIDE_TRUST  # noqa: E402
 from micromouse_core.known_maze import Wall  # noqa: E402
 from micromouse_core.maze import Heading, yaw_of  # noqa: E402
 from micromouse_msgs.action import Move  # noqa: E402
@@ -415,6 +415,35 @@ def test_an_end_of_a_wall_passed_backwards(mouse):
     assert result == pytest.approx(0.124)
 
 
+@pytest.mark.parametrize('side_limit', [0.002, 0.005])
+def test_the_side_limit_of_the_parameters_reaches_the_pose(robot, side_limit):
+    values = {**PARAMETERS, 'side_limit': side_limit}
+    node = Motion(parameter_overrides=[
+        Parameter(name, value=value) for name, value in values.items()])
+    robot.executor.add_node(node)
+    node.move = SimpleNamespace(heading=Heading.N, sides={}, backwards=False)
+    # A right wall 50 mm further off than from the middle: far more than either limit.
+    scan = LaserScan(ranges=[0.134, math.inf, math.inf, math.inf, math.inf])
+    node._correct_pose(scan, (0.09, 0.27), None)
+    node.move = None
+    assert 0.09 - node.pose.x == pytest.approx(SIDE_TRUST * side_limit)
+
+
+def side_walls_around(mouse):
+    """Return the scan of a mouse facing about north in a corridor, from where it truly is."""
+    sensor = mouse.x + CONFIG['robot']['lidar_x'] * math.cos(mouse.yaw)
+    return [0.174 - sensor, math.inf, math.inf, math.inf, sensor - 0.006]
+
+
+def test_a_mouse_beside_the_centre_line_drives_back_to_it(mouse):
+    node = next(node for node in mouse.executor.get_nodes() if node.get_name() == 'motion')
+    # motion knows where the mouse is, so the walls correct nothing and only the steering acts.
+    mouse.x = node.pose.x = 0.11
+    mouse.ranges = lambda: side_walls_around(mouse)
+    assert mouse.finish(mouse.start_move(Heading.N, 2), 10) == (True, 0, 2)
+    assert mouse.x == pytest.approx(0.09, abs=0.003)
+
+
 def test_ctrl_c_ends_without_a_traceback(robot):
     options = [option for name, value in PARAMETERS.items()
                for option in ('-p', f'{name}:={value}')]
@@ -435,8 +464,16 @@ def test_ctrl_c_ends_without_a_traceback(robot):
     assert 'Traceback' not in errors and 'Warning' not in errors
 
 
+@pytest.fixture
+def sigint_handler():
+    """Put back the handler of Ctrl+C that main(), run in this process, leaves behind."""
+    before = signal.getsignal(signal.SIGINT)
+    yield
+    signal.signal(signal.SIGINT, before)
+
+
 @pytest.mark.parametrize('stopped', [True, False])
-def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, stopped):
+def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, sigint_handler, stopped):
     # What rclpy raised in Gazebo runs when Ctrl+C came while it took a message.
     def spin(node):
         if stopped:
@@ -450,3 +487,62 @@ def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, stopped):
     else:
         with pytest.raises(RuntimeError):
             motion.main()
+
+
+def test_the_first_ctrl_c_raises_nothing_and_the_second_does(monkeypatch, sigint_handler):
+    # A KeyboardInterrupt while rclpy builds a Task ends in a traceback from its __del__.
+    went_on = []
+
+    def spin(node):
+        signal.raise_signal(signal.SIGINT)
+        went_on.append('after the first')
+        end = time.monotonic() + 5
+        while rclpy.ok() and time.monotonic() < end:
+            time.sleep(0.01)
+        went_on.append(rclpy.ok())
+        signal.raise_signal(signal.SIGINT)
+        went_on.append('after the second')
+
+    monkeypatch.setattr(motion, 'Motion', lambda: None)
+    monkeypatch.setattr(rclpy, 'spin', spin)
+    motion.main()
+    assert went_on == ['after the first', False]
+
+
+def test_ctrl_c_during_init_ends_before_a_node_is_made(monkeypatch, sigint_handler):
+    # rclpy installs its handler only at the end of init: this Ctrl+C is Python's to raise.
+    made = []
+    init = rclpy.init
+
+    def interrupted_init():
+        signal.raise_signal(signal.SIGINT)
+        return init()
+
+    monkeypatch.setattr(rclpy, 'init', interrupted_init)
+    monkeypatch.setattr(motion, 'Motion', lambda: made.append(True))
+    monkeypatch.setattr(rclpy, 'spin', lambda node: None)
+    motion.main()
+    assert not made
+
+
+def test_ctrl_c_in_the_constructor_ends_it_there(monkeypatch, sigint_handler):
+    went_on = []
+
+    def node():
+        signal.raise_signal(signal.SIGINT)
+        went_on.append(True)
+
+    monkeypatch.setattr(motion, 'Motion', node)
+    monkeypatch.setattr(rclpy, 'spin', lambda node: None)
+    motion.main()
+    assert not went_on
+
+
+def test_ctrl_c_as_the_action_server_is_made_ends_without_an_error(monkeypatch, sigint_handler):
+    values = [Parameter(name, value=value) for name, value in PARAMETERS.items()]
+    monkeypatch.setattr(motion, 'Motion', lambda: Motion(parameter_overrides=values))
+    monkeypatch.setattr(motion, 'ActionServer',
+                        lambda *args, **options: signal.raise_signal(signal.SIGINT))
+    # Without it a main() that goes on would spin for ever.
+    monkeypatch.setattr(rclpy, 'spin', lambda node: None)
+    motion.main()

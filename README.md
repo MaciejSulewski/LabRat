@@ -6,7 +6,7 @@ A micromouse simulator for ROS 2 and Gazebo. A micromouse is a small robot that 
 
 ## What you see
 
-Two windows open: Gazebo with the maze and the mouse, and RViz with what the mouse knows. At first the map in RViz shows only the outer wall and what the mouse sees from its start cell. More walls appear in it, in red, as the mouse finds them. A green line shows the way the mouse took, first in the search and later in the speed run.
+Two windows open: Gazebo with the maze and the mouse, and RViz with what the mouse knows. At first the map in RViz shows only the outer wall and what the mouse sees from its start cell. More walls appear in it, in red, as the mouse finds them. A green line shows the way the mouse took, first in the search and later in the speed run. It leaves out the way back.
 
 1. **Search.** The mouse drives cell by cell until it finds the goal. The number in each cell is its distance to the goal, as far as the mouse can tell. The numbers can change when it finds a new wall.
 2. **Return.** It drives back to the start and learns more walls on the way. The numbers now count the distance to the start.
@@ -15,7 +15,7 @@ Two windows open: Gazebo with the maze and the mouse, and RViz with what the mou
 
 ```
 [referee]: run over: FINISHED (maze simple, robot classic, algorithm flood_fill)
-[referee]: search time 51.92 s, speed run time 29.96 s
+[referee]: search time 52.36 s, speed run time 30.36 s
 [referee]: 37 cells visited, path of 22 moves
 ```
 

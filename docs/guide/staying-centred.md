@@ -65,7 +65,7 @@ A corrected position does not move the mouse; it only tells `motion` where the m
 
 ## What it brings
 
-On long straights with no wall ahead, `classic` used to end up to 30 mm away from the middle of the cell. With all three corrections, the worst error was 13 mm for `classic` and 6 mm for `half`. That was one complete run on `simple` per robot and algorithm: a measurement, not a guarantee. Those runs are older than a change that makes every move end about 1.5 mm closer to the middle.
+On long straights with no wall ahead, `classic` used to end up to 30 mm away from the middle of the cell. With all three corrections, the worst error was 11.7 mm for `classic` and 5.3 mm for `half`. That was one complete run on `simple` per robot and algorithm: a measurement, not a guarantee.
 
 [test_driving.py](../../micromouse_bringup/test/test_driving.py) drives both robots through `tiny` and `island` and fails above these limits:
 
@@ -74,7 +74,7 @@ On long straights with no wall ahead, `classic` used to end up to 30 mm away fro
 | `classic` | 15 mm | 7 mm | 5 degrees |
 | `half` | 8 mm | 4 mm | 5 degrees |
 
-**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 mm per cell, until the next wall end or wall ahead, measured on the two routes of the driving test. In some simulations it is more, from start to end: with `half` the wheels then counted about 3 % too much instead of 2 %. Why is not known.
+**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. Until the next wall end or wall ahead, `classic` stops 3 to 3.5 mm shorter with every such cell, mostly because the wheels count 2 % too much. This was measured on the two routes of the driving test. In some simulations it is more, from start to end: with `half` the wheels then counted about 3 % too much instead of 2 %. Why is not known.
 
 **A late stop.** If the computer holds `motion` up just before the end of a move, the wheels keep turning and the mouse drives past the middle. `motion` then uses only the newest scan and drives slowly back. If for 3 simulated seconds (`stuck_time` in the robot file) it gets no nearer to the middle than it already was, the move fails. A pause of 0.35 s put in on purpose sent `half` 17 to 25 mm too far; with the driving back it stopped within 3 mm along the corridor.
 

@@ -52,6 +52,18 @@ def test_old_markers_are_deleted_first_and_all_are_in_the_map(markers):
     assert len({(marker.ns, marker.id) for marker in markers.markers}) == 6
 
 
+def test_line_widths_and_text_height_follow_the_cell(markers):
+    widths = {marker.ns: marker.scale.x for marker in markers.markers[1:4]}
+    assert widths == pytest.approx({'grid': 0.01 * CELL, 'walls': 0.07 * CELL,
+                                    'path': 0.05 * CELL})
+    assert [text.scale.z for text in named(markers, 'values')] == pytest.approx([0.3 * CELL] * 2)
+
+
+def test_every_marker_is_opaque(markers):
+    # The first one only deletes.
+    assert [marker.color.a for marker in markers.markers[1:]] == [1.0] * 5
+
+
 def test_grid_has_every_cell_border(markers):
     grid = named(markers, 'grid')[0]
     assert grid.type == Marker.LINE_LIST
