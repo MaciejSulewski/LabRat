@@ -12,7 +12,7 @@ Rules:
 
 ## Now
 (max 3 open tasks)
-- [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-020: can you explain every part? #me #phase/3
+- [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-021: can you explain every part? #me #phase/3
 
 ## Next
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
@@ -21,6 +21,7 @@ Rules:
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-021 A run is easy to watch: the Gazebo camera looks at the maze at an angle and is fitted to it, walls are white with a red top, the mouse is blue with orange wheels, RViz marks where the lidar hits #agent #phase/3 ✅ 2026-12-27 [PR #30](https://github.com/MaciejSulewski/LabRat/pull/30)
 - [x] T-020 The wheels grip the same in every simulation. The floor was a plane, on which the bullet detector placed the contacts of the wheels up to 0.06 mm wrong; it is a box now. Strong slip in 0 of 32 simulations, 7 of 32 with the plane #agent #phase/3 ✅ 2026-12-27 [PR #28](https://github.com/MaciejSulewski/LabRat/pull/28)
 - [x] T-019 Every review remark left open is fixed, or closed with a reason in the table of [[2026-12-27-t-019-review-remarks-plan]]; the end-to-end test now runs both robots #agent #phase/3 ✅ 2026-12-27 [PR #26](https://github.com/MaciejSulewski/LabRat/pull/26)
 - [x] T-016 The Gazebo window ends with the launch, also when a node dies; tested off-screen, and tried once with both real windows #agent #phase/3 ✅ 2026-12-27 [PR #25](https://github.com/MaciejSulewski/LabRat/pull/25)

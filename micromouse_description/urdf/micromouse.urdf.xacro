@@ -18,6 +18,21 @@
   <!-- kg per cubic metre, so that the mass follows the size. -->
   <xacro:property name="density" value="800"/>
 
+  <xacro:property name="body_colour" value="0.1 0.4 0.9 1"/>
+  <xacro:property name="wheel_colour" value="1 0.5 0 1"/>
+  <!-- RViz reads the colour in the visual. Gazebo would brighten that one, so it is told
+       the same colour again here. -->
+  <xacro:macro name="gazebo_colour" params="link rgba">
+    <gazebo reference="${link}">
+      <visual>
+        <material>
+          <ambient>${rgba}</ambient>
+          <diffuse>${rgba}</diffuse>
+        </material>
+      </visual>
+    </gazebo>
+  </xacro:macro>
+
   <xacro:macro name="box_inertial" params="mass x y z com_x:=0">
     <inertial>
       <origin xyz="${com_x} 0 0"/>
@@ -41,8 +56,10 @@
     <visual>
       <origin xyz="0 0 ${body_z}"/>
       <geometry><box size="${x} ${y} ${body_height}"/></geometry>
+      <material name="body"><color rgba="${body_colour}"/></material>
     </visual>
   </link>
+  <xacro:gazebo_colour link="base_link" rgba="${body_colour}"/>
 
   <xacro:macro name="wheel" params="side y">
     <link name="${side}_wheel">
@@ -62,8 +79,10 @@
       <visual>
         <origin rpy="${pi / 2} 0 0"/>
         <geometry><cylinder radius="${radius}" length="${wheel_width}"/></geometry>
+        <material name="wheel"><color rgba="${wheel_colour}"/></material>
       </visual>
     </link>
+    <xacro:gazebo_colour link="${side}_wheel" rgba="${wheel_colour}"/>
     <joint name="${side}_wheel_joint" type="continuous">
       <parent link="base_link"/>
       <child link="${side}_wheel"/>

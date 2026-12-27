@@ -16,7 +16,7 @@ from launch import LaunchContext
 from launch.actions import ExecuteProcess, OpaqueFunction, RegisterEventHandler
 from launch.events import Shutdown
 from launch.utilities import perform_substitutions
-from micromouse_bringup.options import rviz_view
+from micromouse_bringup.options import gazebo_camera, rviz_view
 import pytest
 import yaml
 
@@ -63,12 +63,21 @@ def wait_for_process(name, partition, seconds=60):
 
 def off_screen(home):
     """Return the environment in which the Gazebo window is drawn nowhere."""
-    [libexec] = Path(get_package_prefix('gz_sim_vendor')).glob('opt/gz_sim_vendor/libexec/gz/sim*')
-    config = home / '.gz' / 'sim' / libexec.name.removeprefix('sim') / 'gui.config'
-    config.parent.mkdir(parents=True)
-    # The usual 3D view crashes off-screen, so the window gets one small panel instead.
-    config.write_text('<?xml version="1.0"?><plugin filename="WorldStats" name="World stats"/>')
-    return {'QT_QPA_PLATFORM': 'offscreen', 'HOME': str(home)}
+    real = Path(get_package_prefix('gz_sim_vendor'))
+    # The usual 3D view crashes off-screen. The launch takes the window's config from
+    # gz_sim_vendor, so it finds a stand-in for that package, with one small panel.
+    fake = home / 'prefix'
+    marker = fake / 'share' / 'ament_index' / 'resource_index' / 'packages' / 'gz_sim_vendor'
+    marker.parent.mkdir(parents=True)
+    marker.touch()
+    vendor = fake / 'opt' / 'gz_sim_vendor'
+    (vendor / 'share' / 'gz' / 'gz-sim' / 'gui').mkdir(parents=True)
+    (vendor / 'libexec').symlink_to(real / 'opt' / 'gz_sim_vendor' / 'libexec')
+    (vendor / 'share' / 'gz' / 'gz-sim' / 'gui' / 'gui.config').write_text(
+        '<?xml version="1.0"?><plugin filename="WorldStats" name="World stats"/>\n'
+        '<camera_pose>0 0 0 0 0 0</camera_pose>\n')
+    return {'QT_QPA_PLATFORM': 'offscreen', 'HOME': str(home),
+            'AMENT_PREFIX_PATH': f'{fake}{os.pathsep}{os.environ["AMENT_PREFIX_PATH"]}'}
 
 
 @pytest.mark.parametrize('option, known', [
@@ -151,7 +160,7 @@ def windows(monkeypatch, tmp_path, gui, rviz, wayland, maze='simple', robot='cla
         monkeypatch.setenv('WAYLAND_DISPLAY', 'wayland-0')
     else:
         monkeypatch.delenv('WAYLAND_DISPLAY', raising=False)
-    # RViz gets a temporary file.
+    # Both windows get a temporary file.
     monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
     spec = importlib.util.spec_from_file_location('sim', LAUNCH / 'sim.launch.py')
     sim = importlib.util.module_from_spec(spec)
@@ -191,16 +200,20 @@ def test_windows_follow_their_options(monkeypatch, tmp_path):
         return set(windows(monkeypatch, tmp_path, gui, rviz, True)[0])
 
     assert opened('false', 'false') == set()
-    # Without RViz no file is written for it.
-    assert opened('true', 'false') == {'gz-sim-gui-client'}
     assert list(tmp_path.iterdir()) == []
+    # Without a window no file is written for it.
+    assert opened('true', 'false') == {'gz-sim-gui-client'}
+    assert [path.suffix for path in tmp_path.iterdir()] == ['.config']
+    for path in tmp_path.iterdir():
+        path.unlink()
     assert opened('false', 'true') == {'rviz2'}
+    assert [path.suffix for path in tmp_path.iterdir()] == ['.rviz']
 
 
 def test_only_rviz_is_moved_to_x11_and_only_under_wayland(monkeypatch, tmp_path):
     under_wayland = windows(monkeypatch, tmp_path, 'true', 'true', True)[0]
     assert under_wayland['rviz2'][1] == {'QT_QPA_PLATFORM': 'xcb'}
-    [program], environment = under_wayland['gz-sim-gui-client']
+    [program, *_], environment = under_wayland['gz-sim-gui-client']
     assert Path(program).is_file() and environment == {}
     assert windows(monkeypatch, tmp_path, 'true', 'true', False)[0]['rviz2'][1] == {}
 
@@ -226,3 +239,45 @@ def test_rviz_gets_the_installed_view_framed_for_the_maze(monkeypatch, tmp_path)
     assert given == installed
     shut_down()
     assert not file.exists()
+
+
+def installed_gui_config():
+    prefix = Path(get_package_prefix('gz_sim_vendor'))
+    return (prefix / 'opt/gz_sim_vendor/share/gz/gz-sim/gui/gui.config').read_text()
+
+
+def test_the_window_gets_the_installed_config_with_the_camera(monkeypatch, tmp_path):
+    opened, shut_down = windows(monkeypatch, tmp_path, 'true', 'false', False, 'tiny', 'half')
+    command = opened['gz-sim-gui-client'][0]
+    file = Path(command[command.index('--gui-config') + 1])
+    assert file.parent == tmp_path
+    pose = f'<camera_pose>{gazebo_camera("tiny", "half")}</camera_pose>'
+    expected, found = re.subn('<camera_pose>.*?</camera_pose>', pose, installed_gui_config())
+    assert found == 1 and file.read_text() == expected
+    shut_down()
+    assert not file.exists()
+
+
+@pytest.mark.parametrize('poses', [0, 2])
+def test_a_changed_gazebo_config_is_an_error(monkeypatch, tmp_path, poses):
+    prefix = tmp_path / 'prefix'
+    vendor = prefix / 'opt' / 'gz_sim_vendor'
+    (vendor / 'libexec' / 'gz' / 'sim0').mkdir(parents=True)
+    (vendor / 'libexec' / 'gz' / 'sim0' / 'gz-sim-gui-client').touch()
+    (vendor / 'share' / 'gz' / 'gz-sim' / 'gui').mkdir(parents=True)
+    (vendor / 'share' / 'gz' / 'gz-sim' / 'gui' / 'gui.config').write_text(
+        '<camera_pose>0 0 0 0 0 0</camera_pose>\n' * poses)
+    real = packages.get_package_prefix
+    monkeypatch.setattr(packages, 'get_package_prefix',
+                        lambda name: str(prefix) if name == 'gz_sim_vendor' else real(name))
+    with pytest.raises(RuntimeError, match=f'camera_pose.*found {poses}'):
+        windows(monkeypatch, tmp_path, 'true', 'false', False)
+
+
+def test_rviz_shows_what_the_lidar_sees():
+    config = yaml.safe_load((LAUNCH.parent / 'config' / 'sim.rviz').read_text())
+    [scan] = [display for display in config['Visualization Manager']['Displays']
+              if display['Class'] == 'rviz_default_plugins/LaserScan']
+    assert scan['Enabled'] and scan['Topic']['Value'] == '/scan'
+    assert scan['Style'] == 'Flat Squares' and scan['Size (m)'] == 0.015
+    assert scan['Color Transformer'] == 'FlatColor' and scan['Color'] == '255; 255; 0'

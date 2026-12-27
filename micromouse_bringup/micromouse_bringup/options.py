@@ -1,4 +1,5 @@
 """What the launch options may be, and what follows from them for the nodes."""
+import math
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
@@ -69,3 +70,14 @@ def rviz_view(maze_name: str, robot_name: str) -> dict:
     width, height = maze.width * cell, maze.height * cell
     # 720 pixels fit into the window of sim.rviz, with a margin.
     return {'X': width / 2, 'Y': height / 2, 'Scale': 720 / max(width, height)}
+
+
+def gazebo_camera(maze_name: str, robot_name: str) -> str:
+    """Return the camera_pose that looks north and down at the middle of the maze."""
+    maze = load_maze(maze_name)
+    cell = _robot_file(robot_name)['robot']['cell_size']
+    width, height = maze.width * cell, maze.height * cell
+    pitch, distance = 0.9, 1.0 * max(width, height)
+    y = height / 2 - distance * math.cos(pitch)
+    z = distance * math.sin(pitch)
+    return f'{width / 2} {y} {z} 0 {pitch} {math.pi / 2}'
