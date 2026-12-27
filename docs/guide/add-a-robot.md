@@ -47,7 +47,7 @@ half the passage  = (cell_size - wall_thickness) / 2
 | `classic` | 64 mm | 84 mm | 20 mm |
 | `half` | 32 mm | 42 mm | 10 mm |
 
-The room left must cover the error of the position too. It was up to 13 mm for `classic` and 6 mm for `half` in one complete run on `simple` per algorithm, but single moves can be further off, see [How the mouse stays centred](staying-centred.md).
+The room left must cover the error of the position too. It was up to 12 mm for `classic` and 5 mm for `half` in one complete run on `simple` per algorithm, but single moves can be further off, see [How the mouse stays centred](staying-centred.md).
 
 ## Which numbers to measure or tune
 
@@ -68,7 +68,7 @@ This is how `half` was made from `classic`:
 PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.008, 0.004), 'mine': (0.015, 0.007)}
 ```
 
-These are the largest errors allowed in metres: with no wall ahead, and with one. For another size, scale them with the cell, as was done for `half`. Then two lines in the list of runs, under `@launch_testing.parametrize`:
+These are the largest errors allowed in metres: with no wall ahead, and with one. For another size, start from limits scaled with the cell: those of `half` are about half of those of `classic`. Then two lines in the list of runs, under `@launch_testing.parametrize`:
 
 ```python
     ('tiny', TINY, 'mine'), ('island', ISLAND, 'mine'),

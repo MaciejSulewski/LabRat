@@ -29,7 +29,7 @@ It returns the direction to drive next, a `Heading`, or `None` if there is no wa
 
 ## Two optional extras
 
-- `cell_values(known, targets)` returns a dictionary with a whole number per cell. RViz shows the numbers in the cells. `flood_fill` shows its distances this way.
+- `cell_values(known, targets)` returns a dictionary with a whole number per cell. The numbers must be whole and fit in 32 bits (int32), or the run ends with an error that names the algorithm. RViz shows the numbers in the cells. `flood_fill` shows its distances this way.
 - `KEEPS_MAP = False` says that the algorithm plans nothing with the map. Its run ends at the goal, without a way back and a speed run. Without this line the mouse does the whole mission.
 
 ## A complete example
@@ -94,7 +94,7 @@ An error in an algorithm ends the program at once, so that you see it. In `solve
 - `algorithm "right_hand" failed: ZeroDivisionError('division by zero')`: your code raised this exception. Its own traceback stands further up.
 - `algorithm "right_hand" returned 0, which is not a Heading`: return `Heading.N`, not its number.
 - `algorithm "right_hand" failed: TypeError("'float' object cannot be interpreted as an integer")`: a number from `cell_values` is not whole. `solve` does not call `cell_values`, so you see this only in Gazebo.
-- `OverflowError: signed integer is greater than maximum`: a number from `cell_values` does not fit into 32 bits. This one does not name the algorithm. Leave a cell out instead of giving it a huge number. Do not use -1 either: it means "no number".
+- `algorithm "right_hand" failed: OverflowError('a number does not fit in int32')`: a number from `cell_values` does not fit into 32 bits. You see this only in Gazebo too. Leave a cell out instead of giving it a huge number. Do not use -1 either: it means "no number".
 
 If the algorithm returns `None`, the run ends as `NO_ROUTE`.
 

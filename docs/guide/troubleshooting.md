@@ -78,6 +78,8 @@ After Ctrl+C the terminal may show lines such as
 
 This is normal. Four programs are required: the Gazebo server, `motion`, `navigator` and `referee`. If one of them ends, the whole launch ends, and Ctrl+C ends them all. The launch also ends, and says why, if the mouse cannot be put into the world. Closing RViz or the Gazebo window does not end it. Without Ctrl+C, the first `was required` line names the program that ended first. Look above it for the reason.
 
+If a program does not end after Ctrl+C, for example because an algorithm is in an endless loop, press Ctrl+C again.
+
 ## The run does not end with FINISHED
 
 `referee` prints the outcome: `run over: STUCK (maze simple, ...)`. Look at the lines above it, and at the map in RViz.
