@@ -48,7 +48,9 @@ TIME_LIMIT = 180
 # With the correction classic was within 5 mm, without it 10 mm and more off after three cells.
 # half is half the size of classic, so it gets about half the limits.
 # classic on island is the run that shows a lost correction at wall ends (24 mm without it).
-PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.007, 0.004)}
+# In some simulations (6 of 32) the wheels slip about 1.3 % more from start to end (T-020).
+# There half was 5.5 to 7.0 mm off at worst, in the others up to 5.0 mm.
+PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.008, 0.004)}
 YAW_LIMIT = math.radians(5)
 # The truth is read this many simulated seconds after the stop, when the mouse is at rest.
 SETTLED = 0.2

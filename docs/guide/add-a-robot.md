@@ -65,7 +65,7 @@ This is how `half` was made from `classic`:
 [`test_driving.py`](../../micromouse_bringup/test/test_driving.py) drives each robot through `tiny` and `island` and measures after every move how far it is from the middle of the cell. Add your robot in two places:
 
 ```python
-PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.007, 0.004), 'mine': (0.015, 0.007)}
+PLACE_LIMITS = {'classic': (0.015, 0.007), 'half': (0.008, 0.004), 'mine': (0.015, 0.007)}
 ```
 
 These are the largest errors allowed in metres: with no wall ahead, and with one. For another size, scale them with the cell, as was done for `half`. Then two lines in the list of runs, under `@launch_testing.parametrize`:
