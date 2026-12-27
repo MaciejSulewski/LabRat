@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
                             OpaqueFunction, RegisterEventHandler, Shutdown)
@@ -33,6 +33,19 @@ def start_nodes(context):
                  parameters=[parameters],
                  on_exit=Shutdown(reason=f'the {name} node ended'))
             for name, parameters in nodes.items()]
+
+
+def start_window(context):
+    """Start the Gazebo window."""
+    # Not `gz sim -g`: it runs this program through a shell, and a signal the launch sends on its
+    # way out never reaches the window, which then stays behind.
+    prefix = Path(get_package_prefix('gz_sim_vendor'))
+    pattern = 'opt/gz_sim_vendor/libexec/gz/sim*/gz-sim-gui-client'
+    programs = list(prefix.glob(pattern))
+    if len(programs) != 1:
+        raise RuntimeError(f'looked for one Gazebo window program {prefix / pattern}, '
+                           f'found {len(programs)}')
+    return [ExecuteProcess(cmd=[str(programs[0])])]
 
 
 def start_rviz(context):
@@ -68,6 +81,6 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(share / 'launch' / 'gazebo.launch.py'))),
         OpaqueFunction(function=start_nodes),
-        ExecuteProcess(cmd=['gz', 'sim', '-g'], condition=IfCondition(LaunchConfiguration('gui'))),
+        OpaqueFunction(function=start_window, condition=IfCondition(LaunchConfiguration('gui'))),
         OpaqueFunction(function=start_rviz, condition=IfCondition(LaunchConfiguration('rviz'))),
     ])

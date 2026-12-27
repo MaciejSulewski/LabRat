@@ -91,16 +91,6 @@ This is normal. Four programs are required: the Gazebo server, `motion`, `naviga
 
 If the launch ended before any result, look for a Python traceback. See the errors in [Add an algorithm](add-an-algorithm.md).
 
-## The Gazebo window stays behind
-
-If you press Ctrl+C in the terminal of the launch, all windows close. If the launch ends in another way, for example because a node ended with an error, the Gazebo window can stay behind and keep the processor busy. This is a known fault. Look for it:
-
-```bash
-pgrep -af gz-sim-gui-client
-```
-
-Each line starts with the number of a process. One window can give two lines; take the one without `sh -c`. End it with `kill` and that number. Check first that it is not the window of a run that is still going on.
-
 ## My changes have no effect
 
 **In a robot file, an algorithm or a maze.** ROS 2 uses the installed copy in `~/ros2_ws/install/`, not the file you changed. Build again:

@@ -9,7 +9,8 @@ import subprocess
 import tempfile
 import time
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python import packages
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from gazebo_processes import gazebo_environment, processes_in
 from launch import LaunchContext
 from launch.actions import ExecuteProcess, OpaqueFunction, RegisterEventHandler
@@ -23,13 +24,14 @@ LAUNCH = Path(get_package_share_directory('micromouse_bringup')) / 'launch'
 
 
 @contextmanager
-def ros2_launch(partition, temporary, *arguments):
+def ros2_launch(partition, temporary, *arguments, environment=None):
     """Run ros2 launch in its own process group, the way a terminal does."""
     log = tempfile.TemporaryFile('w+')
     process = subprocess.Popen(
         ['ros2', 'launch', 'micromouse_bringup', *arguments],
         # The world is a temporary file, so this shows where it went.
-        env=os.environ | gazebo_environment(partition) | {'TMPDIR': str(temporary)},
+        env=(os.environ | gazebo_environment(partition) | {'TMPDIR': str(temporary)}
+             | (environment or {})),
         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:
         yield process, log
@@ -50,6 +52,23 @@ def wait_for(text, log, seconds=60):
     while text not in read(log):
         assert time.monotonic() < end, f'"{text}" not in:\n{read(log)}'
         time.sleep(0.1)
+
+
+def wait_for_process(name, partition, seconds=60):
+    end = time.monotonic() + seconds
+    while not any(name in command for command in processes_in(partition).values()):
+        assert time.monotonic() < end, f'no process of {name}'
+        time.sleep(0.1)
+
+
+def off_screen(home):
+    """Return the environment in which the Gazebo window is drawn nowhere."""
+    [libexec] = Path(get_package_prefix('gz_sim_vendor')).glob('opt/gz_sim_vendor/libexec/gz/sim*')
+    config = home / '.gz' / 'sim' / libexec.name.removeprefix('sim') / 'gui.config'
+    config.parent.mkdir(parents=True)
+    # The usual 3D view crashes off-screen, so the window gets one small panel instead.
+    config.write_text('<?xml version="1.0"?><plugin filename="WorldStats" name="World stats"/>')
+    return {'QT_QPA_PLATFORM': 'offscreen', 'HOME': str(home)}
 
 
 @pytest.mark.parametrize('option, known', [
@@ -107,13 +126,20 @@ def test_failed_spawn_ends_the_launch(tmp_path):
 def test_dead_navigator_ends_the_launch(tmp_path):
     partition = f'labrat-{os.getpid()}-dead-navigator'
     with ros2_launch(partition, tmp_path, 'sim.launch.py', 'maze:=tiny',
-                     'gui:=false', 'rviz:=false') as (process, log):
+                     'gui:=true', 'rviz:=false',
+                     environment=off_screen(tmp_path)) as (process, log):
         # Printed by the navigator once all the nodes work together.
         wait_for('phase SEARCH', log)
+        # The Gazebo window has to be there, or nothing is shown about its end.
+        wait_for_process('gz-sim-gui-client', partition)
         [navigator] = [pid for pid, command in processes_in(partition).items()
                        if 'micromouse_control/navigator' in command]
+        # A window that had already ended by itself would show nothing about its end.
+        assert not re.search(r'\[gz-sim-gui-client-\d+\]: process has (died|finished)', read(log))
         os.kill(navigator, signal.SIGKILL)
         process.wait(30)
+        # A window that crashed while the run was ending would show nothing about it either.
+        assert 'Segmentation fault' not in read(log)
         # The first such line is the cause; the others follow as the launch stops them.
         assert re.search(r'process\[(\w+)-\d+\] was required', read(log))[1] == 'navigator'
         assert processes_in(partition) == {}
@@ -139,7 +165,7 @@ def windows(monkeypatch, tmp_path, gui, rviz, wayland, maze='simple', robot='cla
         if condition is None or not condition.evaluate(context):
             continue
         if isinstance(action, OpaqueFunction):
-            # The function that starts RViz; what it returns is looked at after it.
+            # The functions that start the windows; what they return is looked at after them.
             actions.extend(action.execute(context))
     for action in actions:
         if isinstance(action, RegisterEventHandler):
@@ -166,7 +192,7 @@ def test_windows_follow_their_options(monkeypatch, tmp_path):
 
     assert opened('false', 'false') == set()
     # Without RViz no file is written for it.
-    assert opened('true', 'false') == {'gz'}
+    assert opened('true', 'false') == {'gz-sim-gui-client'}
     assert list(tmp_path.iterdir()) == []
     assert opened('false', 'true') == {'rviz2'}
 
@@ -174,8 +200,19 @@ def test_windows_follow_their_options(monkeypatch, tmp_path):
 def test_only_rviz_is_moved_to_x11_and_only_under_wayland(monkeypatch, tmp_path):
     under_wayland = windows(monkeypatch, tmp_path, 'true', 'true', True)[0]
     assert under_wayland['rviz2'][1] == {'QT_QPA_PLATFORM': 'xcb'}
-    assert under_wayland['gz'] == (['gz', 'sim', '-g'], {})
+    [program], environment = under_wayland['gz-sim-gui-client']
+    assert Path(program).is_file() and environment == {}
     assert windows(monkeypatch, tmp_path, 'true', 'true', False)[0]['rviz2'][1] == {}
+
+
+def test_missing_window_program_is_named_only_when_the_window_is_wanted(monkeypatch, tmp_path):
+    real = packages.get_package_prefix
+    # An installation without the program.
+    monkeypatch.setattr(packages, 'get_package_prefix',
+                        lambda name: str(tmp_path) if name == 'gz_sim_vendor' else real(name))
+    assert windows(monkeypatch, tmp_path, 'false', 'false', False)[0] == {}
+    with pytest.raises(RuntimeError, match=r'libexec/gz/sim\*/gz-sim-gui-client, found 0'):
+        windows(monkeypatch, tmp_path, 'true', 'false', False)
 
 
 def test_rviz_gets_the_installed_view_framed_for_the_maze(monkeypatch, tmp_path):
