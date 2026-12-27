@@ -36,6 +36,10 @@ TURN_DONE = 0.01
 DRIVE_DONE = 0.0005
 # This far past the middle the mouse drives back (m).
 TOO_FAR = 0.001
+# An end of a wall counts if a side beam's places in two scans are at most this far apart (m).
+# Further apart, after a pause, the end lies anywhere between them and the middle says too
+# little; the fastest mouse drives 10 mm between two scans.
+EDGE_GAP = 0.015
 # The least that counts as progress, in rad and in m.
 TURN_PROGRESS = 0.01
 DRIVE_PROGRESS = 0.001
@@ -292,7 +296,7 @@ class Motion(Node):
             place = axle + side_beam_place(index, -yaw_error, *self.wall_sizes, self.lidar_x)
             sides[index] = (wall, place)
             before = self.move.sides.get(index)
-            if before and before[0] != wall:
+            if before and before[0] != wall and abs(place - before[1]) <= EDGE_GAP:
                 # The end of the wall is between the places of the two scans.
                 # Backwards, a wall that comes into view is one whose end was passed.
                 begins = wall != self.move.backwards

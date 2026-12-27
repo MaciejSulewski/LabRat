@@ -354,6 +354,18 @@ def test_ends_of_side_walls_correct_the_distance(mouse):
     assert (mouse.x, mouse.y) == pytest.approx((0.09, 1.17), abs=0.008)
 
 
+@pytest.mark.parametrize('at', [0.32, 0.36])
+def test_a_wall_end_passed_during_a_pause_is_not_used(mouse, at):
+    mouse.ranges = lambda: right_wall_beside_every_second_cell(mouse)
+    move = mouse.start_move(Heading.N, 2)
+    # motion is held up while the sensor, ahead of the axle, passes the end of a wall.
+    assert mouse.spin_until(lambda: mouse.y > at - CONFIG['robot']['lidar_x'], 5)
+    for _ in range(15):
+        mouse.tick()
+    assert mouse.finish(move) == (True, 0, 2)
+    assert mouse.y == pytest.approx(0.45, abs=0.004)
+
+
 def test_a_change_across_a_turn_is_no_end_of_a_wall(mouse):
     # A right wall while the mouse faces north, none while it faces east.
     mouse.ranges = lambda: [0.084 if mouse.yaw > 1.0 else math.inf, *[math.inf] * 4]

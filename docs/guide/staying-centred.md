@@ -55,7 +55,7 @@ place = (108.5 + 113.5) / 2 = 111 mm
 error = 111 - 106 = +5 mm
 ```
 
-The mouse believes that it is 5 mm further than it is. `motion` moves its position back by 5 mm, all at once. If both side beams give an error in the same scan, it uses their mean.
+The mouse believes that it is 5 mm further than it is. `motion` moves its position back by 5 mm, all at once. If both side beams give an error in the same scan, it uses their mean. If the two scans are more than 15 mm apart, because the computer held `motion` up, the end of the wall is not used.
 
 The beam is not where the mouse is. The sensor sits 45 mm ahead of the wheel axle (`lidar_x`), and if the mouse points a little to the side, one side beam meets the wall further ahead and the other further back. `side_beam_place` takes care of both.
 
