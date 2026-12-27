@@ -17,13 +17,13 @@ Rules:
 ## Next
 - [ ] T-019 Work through the review remarks left open: every "Deferred minors" list in [[2026-12-26]] and [[2026-12-27]], starting with a fast test that `motion` uses the `side_limit` of the robot file. The owner wants this in the next session. Done when: each remark is fixed, or closed with a reason in the session note. Added in [PR #22](https://github.com/MaciejSulewski/LabRat/pull/22), not started #agent #phase/3
 - [ ] T-020 Find out why the wheels slip more in some simulations. In 2 of 12 the wheels counted 3.1 % too much instead of 1.8 % from start to end; there the mouse had settled 26 instead of 10 micrometres behind its start place before it moved. It costs `half` about 1.2 mm per cell; its worst stop in `test_driving.py` was 7.0 mm off instead of 5.0 mm. Done when: the cause is known and gone, or written down as a fact of the simulator #agent #phase/3
-- [ ] T-016 The Gazebo window ends with the launch. Now it stays behind, busy, when the launch ends other than by Ctrl+C in its terminal, for example when a node dies. Done when: a test with `gui:=true` or an equal check shows no process left after a node dies. Needs T-010 #agent #phase/3
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
 
 ### Later versions
 - [ ] T-006 Docker image so others can run LabRat without installing ROS 2. Done when: one documented command shows a run on Linux and in WSL2. Needs v0.1 #blocked by the v0.1 release #agent #phase/later
 
 ## Done
+- [x] T-016 The Gazebo window ends with the launch, also when a node dies; tested off-screen, and tried once with both real windows #agent #phase/3 ✅ 2026-12-27 [PR #25](https://github.com/MaciejSulewski/LabRat/pull/25)
 - [x] T-017 A mouse that drove past the middle of the cell comes back, or the move fails; with a pause of 0.35 s before the end of every move `half` stopped within 2.4 mm along the corridor instead of 17 to 25 mm too far #agent #phase/3 ✅ 2026-12-27 [PR #24](https://github.com/MaciejSulewski/LabRat/pull/24)
 - [x] T-018 `half` drives with a clear margin: `motion` stops at the middle of the cell instead of 2 mm before it; ten rounds stayed below 6.3 mm. The limit went to 7 mm and, in T-017, after 7.0 mm in its gates, back to 8 mm #agent #phase/3 ✅ 2026-12-27 [PR #23](https://github.com/MaciejSulewski/LabRat/pull/23)
 - [x] T-012 README and guide: a quick start that was followed from a fresh clone, and seven pages in `docs/guide/`; the windows were not tried for it #agent #phase/3 ✅ 2026-12-27 [PR #20](https://github.com/MaciejSulewski/LabRat/pull/20)
