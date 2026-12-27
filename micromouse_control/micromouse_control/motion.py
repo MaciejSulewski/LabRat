@@ -34,6 +34,8 @@ NUMBERS = ('cell_size', 'wall_thickness', 'lidar_x', 'search_speed', 'fast_speed
 # of a drive is missing from every move, so DRIVE_DONE is very small.
 TURN_DONE = 0.01
 DRIVE_DONE = 0.0005
+# This far past the middle the mouse drives back (m).
+TOO_FAR = 0.001
 # The least that counts as progress, in rad and in m.
 TURN_PROGRESS = 0.01
 DRIVE_PROGRESS = 0.001
@@ -75,6 +77,8 @@ class Drive:
         self.seen_cell = start
         self.turned = False
         self.total = None
+        # Told to drive backwards by the last control step.
+        self.backwards = False
         # Per side beam (wall seen, place from the target along the corridor) in the last scan.
         # Empty at the start: across a turn the beams look at other walls.
         self.sides = {}
@@ -124,8 +128,10 @@ class Motion(Node):
             durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.transform_sender = TransformBroadcaster(self)
         self.create_subscription(Imu, '/imu', self._on_imu, 10)
-        self.create_subscription(Odometry, '/odom', self._on_odom, 10)
-        self.create_subscription(LaserScan, '/scan', self._on_scan, 10)
+        # Only the newest: after a pause, a step on an old scan would act on where the mouse
+        # was. /imu keeps every reading, as each one carries a part of the turn.
+        self.create_subscription(Odometry, '/odom', self._on_odom, 1)
+        self.create_subscription(LaserScan, '/scan', self._on_scan, 1)
         self.server = ActionServer(
             self, Move, '/move', self._execute, goal_callback=self._on_goal,
             handle_accepted_callback=self._on_accepted)
@@ -245,14 +251,25 @@ class Motion(Node):
             return
         self._correct_pose(scan, target, ahead)
         to_go, left = self.pose.to_go(target, move.heading)
-        if to_go <= DRIVE_DONE:
+        if -TOO_FAR <= to_go <= DRIVE_DONE:
             self._arrive(scan)
-        elif move.stuck(to_go, DRIVE_PROGRESS, now, self.values['stuck_time']):
+        elif move.stuck(abs(to_go), DRIVE_PROGRESS, now, self.values['stuck_time']):
             self._fail('stuck in the drive')
         else:
-            wanted = yaw_of(move.heading) - limit(self.values['steer_gain'] * left, STEER_LIMIT)
-            self._send_speed(self._forward_speed(to_go),
-                             self._turn_rate(angle_between(wanted, self.pose.yaw)))
+            self._steer(to_go, left)
+
+    def _steer(self, to_go, left):
+        """Send the speeds that bring the mouse to the middle of the target cell."""
+        move = self.move
+        move.backwards = to_go < 0
+        wanted = yaw_of(move.heading)
+        if move.backwards:
+            # No steering back to the line: backwards it would work the other way round.
+            forward = -SLOWEST
+        else:
+            forward = self._forward_speed(to_go)
+            wanted -= limit(self.values['steer_gain'] * left, STEER_LIMIT)
+        self._send_speed(forward, self._turn_rate(angle_between(wanted, self.pose.yaw)))
 
     def _correct_pose(self, scan, target, ahead):
         heading = self.move.heading
@@ -277,7 +294,9 @@ class Motion(Node):
             before = self.move.sides.get(index)
             if before and before[0] != wall:
                 # The end of the wall is between the places of the two scans.
-                errors.append(edge_error((before[1] + place) / 2, wall, self.cell_size,
+                # Backwards, a wall that comes into view is one whose end was passed.
+                begins = wall != self.move.backwards
+                errors.append(edge_error((before[1] + place) / 2, begins, self.cell_size,
                                          self.reach))
         shift = sum(errors) / len(errors) if errors else 0.0
         self.pose.move_along(heading, -shift)

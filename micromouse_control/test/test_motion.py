@@ -298,6 +298,54 @@ def right_wall_beside_every_second_cell(mouse):
     return [0.084 if wall else math.inf, math.inf, math.inf, math.inf, math.inf]
 
 
+def drive_past_the_middle(mouse, ticks):
+    """Drive one cell north, motion held up near the end for this many scans."""
+    move = mouse.start_move(Heading.N, 1)
+    assert mouse.spin_until(lambda: mouse.y > 0.255, 5)
+    # Ticks without spinning: the robot drives on and its messages queue up.
+    for _ in range(ticks):
+        mouse.tick()
+    # Or the test shows nothing.
+    assert mouse.y > 0.29
+    return move
+
+
+@pytest.mark.parametrize('wall_ahead', [False, True])
+def test_a_pause_near_the_end_is_driven_back(mouse, wall_ahead):
+    if wall_ahead:
+        # The face of the wall is at 0.354, the sensor 45 mm ahead of the axle.
+        mouse.ranges = lambda: [0.084, math.inf, 0.354 - 0.045 - mouse.y, math.inf, 0.084]
+    move = drive_past_the_middle(mouse, 15)
+    assert mouse.finish(move) == (True, 0, 1)
+    assert mouse.y == pytest.approx(0.27, abs=0.002)
+    assert mouse.speeds[-1] == (0.0, 0.0)
+
+
+def test_too_far_to_come_back_fails(mouse):
+    move = drive_past_the_middle(mouse, 60)
+    assert not mouse.finish(move, 10)[0]
+    assert mouse.speeds[-1] == (0.0, 0.0)
+
+
+def test_only_the_newest_scan_and_odometry_count_after_a_pause(mouse):
+    mouse.start_move(Heading.N, 5)
+    assert mouse.spin_until(lambda: mouse.speeds[-1][0] > 0.2, 5)
+    before = mouse.stamp
+    for _ in range(8):
+        mouse.tick()
+    newest, there = mouse.stamp, mouse.y
+
+    def after_the_pause():
+        return [transform for transform in mouse.transforms
+                if Time.from_msg(transform.header.stamp).nanoseconds / 1e9 > before + PERIOD / 2]
+
+    assert mouse.spin_until(after_the_pause, 5)
+    first = after_the_pause()[0]
+    # motion sends one transform per scan it takes, with the pose it has then.
+    assert Time.from_msg(first.header.stamp).nanoseconds / 1e9 > newest - PERIOD / 2
+    assert first.transform.translation.y > there - 0.002
+
+
 def test_ends_of_side_walls_correct_the_distance(mouse):
     # Without the correction the mouse stops 50 mm short.
     mouse.odom_scale = 1.05
@@ -335,13 +383,24 @@ def scan_north(node, to_go, right, left):
 ])
 def test_two_ends_of_walls(mouse, lefts, left_to_go):
     node = next(node for node in mouse.executor.get_nodes() if node.get_name() == 'motion')
-    node.move = SimpleNamespace(heading=Heading.N, sides={})
+    node.move = SimpleNamespace(heading=Heading.N, sides={}, backwards=False)
     scan_north(node, 0.114, True, lefts[0])
     result = scan_north(node, 0.104, False, lefts[1])
     for left in lefts[2:]:
         result = scan_north(node, None, False, left)
     node.move = None
     assert result == pytest.approx(left_to_go)
+
+
+def test_an_end_of_a_wall_passed_backwards(mouse):
+    node = next(node for node in mouse.executor.get_nodes() if node.get_name() == 'motion')
+    node.move = SimpleNamespace(heading=Heading.N, sides={}, backwards=True)
+    # Backwards, a wall that comes into view is one whose end was passed: it is last seen at
+    # -0.074, here found between -0.074 and -0.084, so 5 mm off.
+    scan_north(node, 0.119, False, False)
+    result = scan_north(node, 0.129, True, False)
+    node.move = None
+    assert result == pytest.approx(0.124)
 
 
 def test_ctrl_c_ends_without_a_traceback(robot):

@@ -76,7 +76,7 @@ On long straights with no wall ahead, `classic` used to end up to 30 mm away fro
 
 **What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 mm per cell, until the next wall end or wall ahead, measured on the two routes of the driving test.
 
-**A known fault.** If the computer holds `motion` up for a few tenths of a second just before the end of a move, the wheels keep turning and the mouse drives past the middle. `motion` does not drive back and still reports success. With a pause of 0.3 to 0.4 s put in on purpose, `half` stopped 15 to 31 mm too far. The driving test has failed once, with 23 mm, probably for this reason.
+**A late stop.** If the computer holds `motion` up just before the end of a move, the wheels keep turning and the mouse drives past the middle. `motion` then uses only the newest scan and drives slowly back. If it does not get there in time (`stuck_time` in the robot file), the move fails. A pause of 0.35 s put in on purpose sent `half` 17 to 25 mm too far; with the driving back it stopped within 2 mm along the corridor.
 
 ## And real mice?
 
