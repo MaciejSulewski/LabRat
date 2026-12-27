@@ -6,6 +6,7 @@ The caller drives: sense, next_move, carry the move out, arrived, and again from
 from dataclasses import dataclass
 from enum import auto, Enum
 from itertools import takewhile
+import operator
 
 from micromouse_core.known_maze import KnownMaze, Wall
 from micromouse_core.maze import Cell, Heading, neighbour
@@ -51,6 +52,8 @@ class Mission:
         self._start = start
         self._goals = frozenset(goals)
         self._speed_move = None
+        # The phase the run ended in, once it is over.
+        self._ended_in = None
 
     def sense(self, walls: dict[Heading, Wall]) -> list[Heading]:
         """Store the walls of the current cell and return the sides that contradict."""
@@ -63,12 +66,25 @@ class Mission:
             return self._speed_move
         if self.phase not in RUNNING:
             return None
-        targets = self._goals if self.phase == Phase.SEARCH else {self._start}
-        heading = self._ask(self.known, self.cell, self.heading, targets)
+        heading = self._ask(self.known, self.cell, self.heading, self._targets())
         if heading is None:
             self.stop(Phase.NO_ROUTE)
             return None
         return Move(heading, 1, False)
+
+    def cell_values(self) -> dict[Cell, int]:
+        """Return the numbers the algorithm uses now, to show them; {} if it has none."""
+        cell_values = getattr(self._algorithm, 'cell_values', None)
+        if cell_values is None:
+            return {}
+        # speed_path starts with the speed run, so a run that ended in it keeps its numbers.
+        known = self.known.known_only() if self.speed_path else self.known
+        try:
+            values = cell_values(known, set(self._targets()))
+            # index refuses what is not a whole number; the message could not carry it.
+            return {cell: operator.index(number) for cell, number in values.items()}
+        except Exception as error:
+            raise self._error(f'failed: {error!r}') from error
 
     def arrived(self, cell: Cell, heading: Heading):
         for side in Heading:
@@ -96,7 +112,13 @@ class Mission:
     def stop(self, phase: Phase):
         """Change the phase, unless the run is already over."""
         if self.phase in RUNNING:
+            if phase not in RUNNING:
+                self._ended_in = self.phase
             self.phase = phase
+
+    def _targets(self):
+        phase = self._ended_in or self.phase
+        return {self._start} if phase == Phase.RETURN else self._goals
 
     def _driven(self, cell):
         """Return the cells passed to get to cell: the whole planned straight, or cell alone."""

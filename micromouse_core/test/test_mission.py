@@ -261,3 +261,58 @@ def test_the_search_on_simple_takes_wrong_turns():
     mission = solve(load_maze('simple'), flood_fill)
     assert mission.phase == Phase.FINISHED
     assert len(mission.search_path) - len(mission.speed_path) >= 8
+
+
+def test_cell_values_lead_to_the_goal_and_then_back_to_the_start():
+    mission = corridor()
+    assert mission.cell_values() == {(2, 0): 0, (1, 0): 1, (0, 0): 2}
+    drive(mission)
+    drive(mission)
+    assert mission.phase == Phase.RETURN
+    assert mission.cell_values() == {(0, 0): 0, (1, 0): 1, (2, 0): 2}
+
+
+@pytest.mark.parametrize('end', [Phase.NO_ROUTE, Phase.STUCK, Phase.TIMEOUT])
+def test_cell_values_of_a_run_that_ended_on_the_way_back_still_lead_to_the_start(end):
+    mission = corridor()
+    drive(mission)
+    drive(mission)
+    assert mission.phase == Phase.RETURN
+    mission.stop(end)
+    assert mission.cell_values() == {(0, 0): 0, (1, 0): 1, (2, 0): 2}
+
+
+def test_cell_values_of_the_speed_run_use_only_the_known_walls():
+    # Two rows, and the mouse only ever drives along the southern one.
+    mission = Mission(flood_fill, 3, 2, (0, 0), Heading.E, {(2, 0)})
+    for cell, heading in (((1, 0), Heading.E), ((2, 0), Heading.E)):
+        mission.arrived(cell, heading)
+    assert len(mission.cell_values()) == 6
+    for cell, heading in (((1, 0), Heading.W), ((0, 0), Heading.W)):
+        mission.arrived(cell, heading)
+    assert mission.phase == Phase.SPEED_RUN
+    # A cell behind unknown walls has no number.
+    values = {(2, 0): 0, (1, 0): 1, (0, 0): 2}
+    assert mission.cell_values() == values
+    # A run that ends here keeps showing the numbers of the speed run.
+    mission.stop(Phase.STUCK)
+    assert mission.cell_values() == values
+
+
+def test_an_algorithm_without_cell_values_has_none():
+    assert corridor(stand_in(flood_fill.next_heading)).cell_values() == {}
+
+
+def test_a_broken_cell_values_is_named_in_the_error():
+    algorithm = stand_in(flood_fill.next_heading, 'broken')
+    algorithm.cell_values = raise_error
+    with pytest.raises(AlgorithmError, match='"broken".*oops'):
+        corridor(algorithm).cell_values()
+
+
+@pytest.mark.parametrize('answer', [None, {(0, 0): 1.5}, {(0, 0): 'far'}])
+def test_cell_values_that_are_not_whole_numbers_are_named_in_the_error(answer):
+    algorithm = stand_in(flood_fill.next_heading, 'broken')
+    algorithm.cell_values = lambda known, targets: answer
+    with pytest.raises(AlgorithmError, match='"broken"'):
+        corridor(algorithm).cell_values()

@@ -25,10 +25,38 @@ def check_options(maze, robot, algorithm) -> None:
             raise ValueError(f'unknown {option} "{name}", known {option}s: {", ".join(known)}')
 
 
+def _robot_file(robot_name):
+    return yaml.safe_load((_robot_folder() / f'{robot_name}.yaml').read_text())
+
+
+def _goals(maze):
+    goals = sorted(maze.goals)
+    return {'goal_x': [x for x, _ in goals], 'goal_y': [y for _, y in goals]}
+
+
 def motion_parameters(maze_name: str, robot_name: str) -> dict:
     """Return the parameters of the motion node: the start is all it learns of the maze."""
     maze = load_maze(maze_name)
-    file = yaml.safe_load((_robot_folder() / f'{robot_name}.yaml').read_text())
+    file = _robot_file(robot_name)
     sizes = {name: file['robot'][name] for name in ('cell_size', 'wall_thickness', 'lidar_x')}
     return {'use_sim_time': True, 'start_x': maze.start[0], 'start_y': maze.start[1],
             'start_heading': int(maze.start_heading), **sizes, **file['motion']}
+
+
+def navigator_parameters(maze_name: str, robot_name: str, algorithm: str) -> dict:
+    """Return the parameters of the navigator: of the maze only its size, start and goals."""
+    maze = load_maze(maze_name)
+    return {'use_sim_time': True, 'width': maze.width, 'height': maze.height,
+            'start_x': maze.start[0], 'start_y': maze.start[1],
+            'start_heading': int(maze.start_heading), **_goals(maze), 'algorithm': algorithm,
+            'cell_size': _robot_file(robot_name)['robot']['cell_size'],
+            # The longest a run may take, in simulated seconds.
+            'time_limit': 600.0}
+
+
+def referee_parameters(maze_name: str, robot_name: str, algorithm: str) -> dict:
+    """Return the parameters of the referee."""
+    maze = load_maze(maze_name)
+    return {'use_sim_time': True, 'maze': maze_name, 'robot': robot_name,
+            'algorithm': algorithm, 'start_x': maze.start[0], 'start_y': maze.start[1],
+            **_goals(maze), 'cell_size': _robot_file(robot_name)['robot']['cell_size']}

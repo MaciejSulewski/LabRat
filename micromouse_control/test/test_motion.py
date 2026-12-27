@@ -316,7 +316,7 @@ def test_only_an_error_of_the_shutdown_is_ignored(monkeypatch, stopped):
         raise RuntimeError('Unable to convert call argument')
 
     monkeypatch.setattr(motion, 'Motion', lambda: None)
-    monkeypatch.setattr(motion.rclpy, 'spin', spin)
+    monkeypatch.setattr(rclpy, 'spin', spin)
     if stopped:
         motion.main()
     else:

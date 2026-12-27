@@ -7,6 +7,8 @@ find_package(std_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "action/Move.action"
+  "msg/KnownMaze.msg"
+  "msg/RunResult.msg"
   "msg/Walls.msg"
   DEPENDENCIES std_msgs
 )
