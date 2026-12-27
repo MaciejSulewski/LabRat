@@ -13,6 +13,7 @@ Rules:
 ## Now
 (max 3 open tasks)
 - [ ] T-013 Review the guide and README from T-012, with the changes of T-016 to T-021: can you explain every part? #me #phase/3
+- [ ] T-022 CI is short for a change in `docs/` only. Done when: such a change runs the ledger check alone and the `build` check still reports #agent #phase/3
 
 ## Next
 - [ ] T-014 Release v0.1 with a recording of a run. Done when: the tag and the GitHub release exist, after the owner's OK. #blocked by T-013 #agent #phase/3
