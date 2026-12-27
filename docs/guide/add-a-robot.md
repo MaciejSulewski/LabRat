@@ -35,25 +35,25 @@ Lengths are in metres, times in seconds, angles in radians. Write every number w
 
 ## Does it have room to turn?
 
-The mouse turns on the spot, around the middle between its wheels. That is also the middle of its body, so its corners swing round on a circle whose radius is half the diagonal of the body. That must be less than half the width of the passage between two walls:
+The mouse turns on the spot, around the middle between its wheels, which is also the middle of its body. Its corners swing round in a circle. `body_width` is measured over the wheels, and the box between them is narrower, so the corners stay inside a circle whose radius is half the diagonal of `body_length` and `body_width`. To be safe, that must be less than half the width of the passage between two walls:
 
 ```
 half the diagonal = square root of (body_length² + body_width²) / 2
 half the passage  = (cell_size - wall_thickness) / 2
 ```
 
-| Robot | Half the diagonal | Half the passage | Room left |
+| Robot | Half the diagonal | Half the passage | Room left, at least |
 |---|---|---|---|
 | `classic` | 64 mm | 84 mm | 20 mm |
 | `half` | 32 mm | 42 mm | 10 mm |
 
-The room left must cover the error of the position too. That was at most 13 mm for `classic` and 6 mm for `half` in complete runs on `simple`, see [How the mouse stays centred](staying-centred.md).
+The room left must cover the error of the position too. It was up to 13 mm for `classic` and 6 mm for `half` in one complete run on `simple` per algorithm, but single moves can be further off, see [How the mouse stays centred](staying-centred.md).
 
 ## Which numbers to measure or tune
 
 This is how `half` was made from `classic`:
 
-- **Sizes: halved.** Cell, walls, body, wheels, `lidar_x` and also `lidar_noise`. The sizes of its maze come from the [half-size rules](../sources.md). `wheel_radius_error` is a share and `gyro_noise` is about turning, so both stayed.
+- **Sizes: halved.** Cell, walls, body, wheels, `lidar_x` and also `lidar_noise`. The sizes of its maze come from the [half-size rules](https://ntf.or.jp/mouse/micromouse2014/kitei_half_since2014-EN.html). `wheel_radius_error` is a share and `gyro_noise` is about turning, so both stayed.
 - **Speeds: lower, but not halved.** `search_speed` 0.15 instead of 0.25, `fast_speed` 0.3 instead of 0.5, `acceleration` 0.4 instead of 0.5.
 - **`turn_speed`, `turn_gain` and `stuck_time`: the same.** A turn is the same angle for a small mouse.
 - **`steer_gain`: doubled**, from 10 to 20. It says how far to point back to the centre line for each metre beside it. For `half` a metre is twice as many cells.
@@ -81,12 +81,12 @@ cd ~/ros2_ws
 python3 -m pytest -s src/LabRat/micromouse_bringup/test/test_driving.py
 ```
 
-It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken:
+It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken, run the test again first. A single large error in many runs can be a [known fault](staying-centred.md) of `motion`, not of your numbers. If it comes back:
 
 - The mouse swings from side to side or drifts to one side: look at `steer_gain` and `side_limit`.
-- It stops short or too far: look at the speeds, `acceleration` and `wall_end_reach`.
+- It stops short or too far: look at the speeds and `acceleration`.
 - It gets stuck in a turn: check the room to turn.
 
-Then watch a whole run with `maze:=simple`. To remove a robot, delete its file in `micromouse_description/config/`, and the installed copy in `~/ros2_ws/install/micromouse_description/share/micromouse_description/config/`.
+Then watch a whole run with `maze:=simple`. To remove a robot, delete its file in `micromouse_description/config/`, and the installed copy in `~/ros2_ws/install/micromouse_description/share/micromouse_description/config/`. Take its lines out of `test_driving.py` as well.
 
 Next: [Troubleshooting](troubleshooting.md).

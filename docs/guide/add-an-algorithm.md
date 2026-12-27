@@ -88,7 +88,7 @@ Add `gui:=false rviz:=false` to run it without windows. The result appears in th
 
 ## Errors you may meet
 
-An error in an algorithm ends the program at once, so that you see it. In `solve` you get the Python traceback. In Gazebo `navigator` prints it, and the whole launch ends (if the Gazebo window stays open, see [Troubleshooting](troubleshooting.md)). The last line tells what was wrong:
+An error in an algorithm ends the program at once, so that you see it. In `solve` you get the Python traceback. In Gazebo `navigator` prints it, and the whole launch ends (if the Gazebo window stays open, see [Troubleshooting](troubleshooting.md)). The last line of the traceback tells what was wrong:
 
 - `algorithm "right_hand" returned W into a known wall at (0, 0)`: check `known.get(cell, side)` before you return a side.
 - `algorithm "right_hand" failed: ZeroDivisionError('division by zero')`: your code raised this exception. Its own traceback stands further up.
@@ -100,7 +100,14 @@ If the algorithm returns `None`, the run ends as `NO_ROUTE`.
 
 ## Keep it or remove it
 
-To keep it, run the tests. Four of them compare the list of algorithms, or of the ones that fail on `island`, and need the new name: in `test_algorithms.py` and `test_solve.py` of `micromouse_core`, and in `test_options.py` and `test_launch.py` of `micromouse_bringup`.
+To keep it, run the tests:
+
+```bash
+cd ~/ros2_ws
+python3 -m pytest -q src/LabRat/micromouse_core/test src/LabRat/micromouse_bringup/test/test_options.py
+```
+
+Three of them fail until you add the new name: they compare the list of algorithms, or of the ones that fail on `island`. They are in `test_algorithms.py`, `test_solve.py` and `test_options.py`. A fourth is in `test_launch.py`, next to `test_options.py`; that file also starts Gazebo.
 
 To remove it, delete the installed copies too. A new build does not do that:
 

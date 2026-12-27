@@ -25,7 +25,9 @@ Gazebo is the simulator. It moves the robot and computes what its sensors see.
    Gazebo -------------------------------------------------> referee --> /run_result, terminal
 ```
 
-RViz is the window that shows what the mouse knows. A bridge, `ros_gz_bridge`, carries the messages between Gazebo and ROS 2.
+`/scan` carries the distances to the walls, `/imu` how fast the mouse turns (from the gyroscope), and `/odom` the way the wheels have counted. `/cmd_vel` is the speed for the wheels.
+
+RViz is the window that shows what the mouse knows. A bridge, `ros_gz_bridge`, carries the messages between Gazebo and ROS 2. Not in the picture: `motion` also tells RViz where it believes the mouse is, on `/tf`.
 
 | Node | Job | What it knows |
 |---|---|---|
@@ -62,6 +64,12 @@ Only `referee` can say `LOST`, because only it can compare.
 
 ## Look at it live
 
+This guide assumes that LabRat is in `~/ros2_ws/src/LabRat` and was built from `~/ros2_ws`. Every terminal needs this first:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+```
+
 Start a run in one terminal. This one opens no windows:
 
 ```bash
@@ -76,8 +84,6 @@ ros2 topic echo /run_result --once
 ```
 
 Both topics keep their last message, so you can ask after it was sent. `/run_result` prints nothing before the end of the run. The launch stays open until you press Ctrl+C.
-
-Every terminal needs `source ~/ros2_ws/install/setup.bash` first. This guide assumes that LabRat is in `~/ros2_ws/src/LabRat` and was built from `~/ros2_ws`.
 
 ## The packages
 

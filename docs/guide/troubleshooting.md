@@ -6,7 +6,7 @@ All commands assume `source ~/ros2_ws/install/setup.bash` in the terminal you us
 
 ## The simulation is slow
 
-The mouse may drive in slow motion. Times in LabRat are simulated seconds, so a slow computer makes you wait longer, but it does not make the mouse slower.
+The mouse may drive in slow motion. Times in LabRat are simulated seconds, so a slow computer mostly just makes you wait longer. One exception: if `motion` is held up at the wrong moment, the mouse stops too far, see the known fault in [How the mouse stays centred](staying-centred.md).
 
 The Gazebo window costs most. Measured on `simple` with `half` on the development machine (WSL2, 6 cores, integrated AMD graphics), 2 or 3 samples of 20 s each:
 
@@ -17,7 +17,7 @@ The Gazebo window costs most. Measured on `simple` with `half` on the developmen
 | Gazebo | 0.77, 0.73, 0.46 |
 | Both | 0.74, 0.56 |
 
-The figures vary from run to run, but RViz hardly costs anything. To run without the Gazebo window, and still see the map in RViz:
+The figures vary a lot. RViz made no visible difference in these samples. In an earlier measurement with `classic`, RViz alone gave 0.62 and 0.76, but there was no run without windows beside it to compare. To run without the Gazebo window, and still see the map in RViz:
 
 ```bash
 ros2 launch micromouse_bringup sim.launch.py gui:=false
@@ -76,7 +76,7 @@ After Ctrl+C the terminal may show lines such as
 [ERROR] [navigator-6]: process has died [pid 249547, exit code -2, ...
 ```
 
-This is normal. The launch ends as a whole when one of its programs ends, and Ctrl+C ends them all. Without Ctrl+C, the first `was required` line names the program that ended first. Look above it for the reason.
+This is normal. Four programs are required: the Gazebo server, `motion`, `navigator` and `referee`. If one of them ends, the whole launch ends, and Ctrl+C ends them all. Closing RViz or the Gazebo window does not end the launch. Without Ctrl+C, the first `was required` line names the program that ended first. Look above it for the reason.
 
 ## The run does not end with FINISHED
 
@@ -85,7 +85,7 @@ This is normal. The launch ends as a whole when one of its programs ends, and Ct
 | Outcome | Where to look |
 |---|---|
 | `STUCK` | A line `move failed: ...` from `motion` gives the reason: `a wall is in the way`, `stuck in the turn`, `stuck in the drive`, or `no data from /scan` (or `/imu`, `/odom`). If `navigator` alone complains, its line says what did not come |
-| `TIMEOUT` | With `wall_follower` on `island` this is expected. Otherwise the algorithm drives in circles: try it with `solve`, see [How flood fill works](flood-fill.md) |
+| `TIMEOUT` | With `wall_follower` on `island` this is expected. Otherwise the algorithm probably drives in circles: try it with `solve`, see [How flood fill works](flood-fill.md). If the mouse never moved, look for a line such as `no /scan for 5 s` |
 | `LOST` | The mouse is not where it believes it is. Test how the robot drives, see [Add a robot](add-a-robot.md) |
 | `NO_ROUTE` | The algorithm found no way. Either it gave up, or the map has a wall that is not there. Look for `contradicts an earlier reading` in the terminal |
 

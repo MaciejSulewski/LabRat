@@ -54,7 +54,7 @@ For the speed run the rule turns round: **a wall it has not seen now counts as a
 
 ## Is that the shortest way?
 
-It is the shortest way through the passages the mouse *knows*. It need not be the shortest way of the whole maze. The mouse stops searching when it reaches the goal, and one search and one return do not visit every cell. A shorter way may lead through a cell it never saw, and nothing tells the mouse to go and look.
+It is the shortest way through the passages the mouse *knows*, counted in cells. A way of the same length, or even a longer one, with fewer turns could be quicker. It need not be the shortest way of the whole maze. The mouse stops searching when it reaches the goal, and one search and one return usually do not visit every cell. A shorter way may lead through a cell it never saw, and nothing tells the mouse to go and look.
 
 On the three mazes of LabRat the speed run does happen to take a shortest way. That is luck of the maze, not a promise of the method.
 
@@ -64,7 +64,7 @@ On the three mazes of LabRat the speed run does happen to take a shortest way. T
 
 ## Try it without Gazebo
 
-`solve` runs an algorithm on a perfect grid, with exact walls and exact moves. It takes a second:
+`solve` runs an algorithm on a perfect grid, with exact walls and exact moves. It takes a second. In a new terminal, run `source ~/ros2_ws/install/setup.bash` first.
 
 ```bash
 ros2 run micromouse_core solve --all
@@ -80,7 +80,7 @@ tiny     flood_fill               12            13  12
 tiny     wall_follower            18            16  18
 ```
 
-- **search moves:** cells driven until the goal was reached.
+- **search moves:** cells driven until the goal was reached, or until `solve` gave up.
 - **cells visited:** different cells the mouse was in during the whole run.
 - **path length:** moves from cell to cell in the speed run, or in the search if there is no speed run.
 
