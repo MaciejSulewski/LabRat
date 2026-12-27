@@ -81,7 +81,7 @@ cd ~/ros2_ws
 python3 -m pytest -s src/LabRat/micromouse_bringup/test/test_driving.py
 ```
 
-It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken or a move fails, run the test again first, as the computer may have held `motion` up; see "A late stop" in [How the mouse stays centred](staying-centred.md). If it comes back:
+It prints the error of every move, and a line such as `largest on tiny with mine: 7.7 mm, 1.10 degrees` for each route. If a limit is broken or a move fails, run the test again first, as the computer may have held `motion` up, or the wheels may have slipped more than usual; see "A late stop" and "What is left" in [How the mouse stays centred](staying-centred.md). If it comes back:
 
 - The mouse swings from side to side or drifts to one side: look at `steer_gain` and `side_limit`.
 - It stops short or too far: look at the speeds and `acceleration`.

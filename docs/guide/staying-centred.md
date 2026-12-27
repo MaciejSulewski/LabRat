@@ -74,7 +74,7 @@ On long straights with no wall ahead, `classic` used to end up to 30 mm away fro
 | `classic` | 15 mm | 7 mm | 5 degrees |
 | `half` | 8 mm | 4 mm | 5 degrees |
 
-**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 mm per cell, until the next wall end or wall ahead, measured on the two routes of the driving test. In some runs it is more: the simulated wheels then slip about 1.3 % further from the start of the simulation to its end. Why is not known.
+**What is left.** Where a cell offers neither the end of a side wall nor a wall ahead, nothing corrects the distance. There `classic` loses roughly 3 mm per cell, until the next wall end or wall ahead, measured on the two routes of the driving test. In some simulations it is more, from start to end: with `half` the wheels then counted about 3 % too much instead of 2 %. Why is not known.
 
 **A late stop.** If the computer holds `motion` up just before the end of a move, the wheels keep turning and the mouse drives past the middle. `motion` then uses only the newest scan and drives slowly back. If for 3 simulated seconds (`stuck_time` in the robot file) it gets no nearer to the middle than it already was, the move fails. A pause of 0.35 s put in on purpose sent `half` 17 to 25 mm too far; with the driving back it stopped within 3 mm along the corridor.
 
