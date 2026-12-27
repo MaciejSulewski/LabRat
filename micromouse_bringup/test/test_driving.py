@@ -38,7 +38,6 @@ TINY = [*cell_by_cell(N, N, N, E, E, E, S, S, W, W, N, E),
         (W, 0, False), (E, 0, False),
         (W, 1, False), (S, 1, False), (E, 2, True)]
 # On island: long straights with no wall ahead at their end, then a turn into a side passage.
-# Without the correction at the ends of side walls classic was up to 25 mm off on this route.
 ISLAND = [*cell_by_cell(N, N, E, N, W, N, E, N, N, N, E),
           (S, 5, True), (E, 1, False), (W, 1, False), (S, 2, False),
           (N, 5, False), (E, 1, False)]
@@ -47,7 +46,7 @@ TIME_LIMIT = 180
 # and with one. A wall ahead corrects the wheel error, so there the mouse must end closer.
 # With the correction classic was within 5 mm, without it 10 mm and more off after three cells.
 # half is half the size of classic, so it gets about half the limits.
-# classic on island is the run that shows a lost correction at wall ends (24 mm without it).
+# classic on island is the run that shows a lost correction at wall ends (about 24 mm without it).
 # In some simulations the wheels count 3.1 % too much instead of 1.8 %, from start to end (2 of
 # 12 recorded, T-020). In 6 of 32 drives of half the first stop was short in the same way: their
 # worst stops were 5.5 to 7.0 mm off, those of the others up to 5.0 mm.

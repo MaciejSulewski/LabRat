@@ -1,4 +1,4 @@
-"""The whole mission: sim.launch.py makes the classic mouse run tiny, without windows."""
+"""The whole mission: sim.launch.py makes each mouse run tiny, without windows."""
 import os
 from pathlib import Path
 import time
@@ -21,19 +21,24 @@ from rclpy.parameter import parameter_value_to_python
 from rclpy.parameter_client import AsyncParameterClient
 from rclpy.qos import DurabilityPolicy, QoSProfile
 
-PARTITION = f'labrat-{os.getpid()}-end-to-end'
 TIME_LIMIT = 180
 
 
+def partition(robot):
+    return f'labrat-{os.getpid()}-end-to-end-{robot}'
+
+
 @pytest.mark.launch_test
-def generate_test_description():
-    os.environ.update(gazebo_environment(PARTITION))
+@launch_testing.parametrize('robot', ['classic', 'half'])
+def generate_test_description(robot):
+    os.environ.update(gazebo_environment(partition(robot)))
     launch_file = (Path(get_package_share_directory('micromouse_bringup'))
                    / 'launch' / 'sim.launch.py')
     return LaunchDescription([
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(launch_file)),
-            launch_arguments={'maze': 'tiny', 'gui': 'false', 'rviz': 'false'}.items()),
+            launch_arguments={'maze': 'tiny', 'robot': robot,
+                              'gui': 'false', 'rviz': 'false'}.items()),
         launch_testing.actions.ReadyToTest(),
     ])
 
@@ -67,7 +72,8 @@ class TestEndToEnd(unittest.TestCase):
         self.assertEqual(result.outcome, 'FINISHED')
         self.assertGreater(result.speed_run_time, 0)
         self.assertLess(result.speed_run_time, result.search_time)
-        # The same run with exact walls and exact moves: the mouse must have done no other.
+        # Only these two counts are compared, not the way itself, with those of the same run with
+        # exact walls and exact moves.
         perfect = solve(load_maze('tiny'), flood_fill)
         self.assertEqual((result.cells_visited, result.path_length),
                          (len(perfect.visited), len(perfect.speed_path) - 1))
@@ -96,5 +102,5 @@ class TestEndToEnd(unittest.TestCase):
 @launch_testing.post_shutdown_test()
 class TestShutdown(unittest.TestCase):
 
-    def test_no_process_is_left(self):
-        self.assertEqual(processes_in(PARTITION), {})
+    def test_no_process_is_left(self, robot):
+        self.assertEqual(processes_in(partition(robot)), {})
