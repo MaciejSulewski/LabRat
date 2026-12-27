@@ -36,10 +36,6 @@ TURN_DONE = 0.01
 DRIVE_DONE = 0.0005
 # This far past the middle the mouse drives back (m).
 TOO_FAR = 0.001
-# An end of a wall counts if a side beam's places in two scans are at most this far apart (m).
-# Further apart, after a pause, the end lies anywhere between them and the middle says too
-# little; the fastest mouse drives 10 mm between two scans.
-EDGE_GAP = 0.015
 # The least that counts as progress, in rad and in m.
 TURN_PROGRESS = 0.01
 DRIVE_PROGRESS = 0.001
@@ -116,6 +112,10 @@ class Motion(Node):
         self.lidar_x = self.values['lidar_x']
         # How far before and behind a border between cells a side beam sees a wall.
         self.reach = self.values['wall_thickness'] / 2 + self.values['wall_end_reach']
+        # An end of a wall counts if a side beam's places in two scans are at most this far
+        # apart. Further apart, after a pause, the end lies anywhere between them and the middle
+        # says too little. A scan lost at full speed skips an end too: only a correction less.
+        self.largest_gap = self.cell_size / 12
         self.start_cell = (self.values['start_x'], self.values['start_y'])
         self.start_heading = Heading(self.values['start_heading'])
         self.pose = Pose(*self._centre(self.start_cell), yaw_of(self.start_heading))
@@ -133,7 +133,8 @@ class Motion(Node):
         self.transform_sender = TransformBroadcaster(self)
         self.create_subscription(Imu, '/imu', self._on_imu, 10)
         # Only the newest: after a pause, a step on an old scan would act on where the mouse
-        # was. /imu keeps every reading, as each one carries a part of the turn.
+        # was. /imu keeps a queue, as each reading carries a part of the turn; a pause longer
+        # than the queue holds loses some.
         self.create_subscription(Odometry, '/odom', self._on_odom, 1)
         self.create_subscription(LaserScan, '/scan', self._on_scan, 1)
         self.server = ActionServer(
@@ -296,7 +297,7 @@ class Motion(Node):
             place = axle + side_beam_place(index, -yaw_error, *self.wall_sizes, self.lidar_x)
             sides[index] = (wall, place)
             before = self.move.sides.get(index)
-            if before and before[0] != wall and abs(place - before[1]) <= EDGE_GAP:
+            if before and before[0] != wall and abs(place - before[1]) <= self.largest_gap:
                 # The end of the wall is between the places of the two scans.
                 # Backwards, a wall that comes into view is one whose end was passed.
                 begins = wall != self.move.backwards
