@@ -23,6 +23,21 @@ Visualization Manager:
         Reliability Policy: Reliable
         Durability Policy: Transient Local
       Value: true
+    # Where the lidar's beams hit. The points lie above the map's lines.
+    - Class: rviz_default_plugins/LaserScan
+      Enabled: true
+      Name: Lidar hits
+      Topic:
+        Value: /scan
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+      Style: Flat Squares
+      Size (m): 0.015
+      Color Transformer: FlatColor
+      Color: 255; 255; 0
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48

@@ -272,3 +272,12 @@ def test_a_changed_gazebo_config_is_an_error(monkeypatch, tmp_path, poses):
                         lambda name: str(prefix) if name == 'gz_sim_vendor' else real(name))
     with pytest.raises(RuntimeError, match=f'camera_pose.*found {poses}'):
         windows(monkeypatch, tmp_path, 'true', 'false', False)
+
+
+def test_rviz_shows_what_the_lidar_sees():
+    config = yaml.safe_load((LAUNCH.parent / 'config' / 'sim.rviz').read_text())
+    [scan] = [display for display in config['Visualization Manager']['Displays']
+              if display['Class'] == 'rviz_default_plugins/LaserScan']
+    assert scan['Enabled'] and scan['Topic']['Value'] == '/scan'
+    assert scan['Style'] == 'Flat Squares' and scan['Size (m)'] == 0.015
+    assert scan['Color Transformer'] == 'FlatColor' and scan['Color'] == '255; 255; 0'
