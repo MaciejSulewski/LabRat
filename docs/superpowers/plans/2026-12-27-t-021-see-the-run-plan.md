@@ -45,7 +45,8 @@ The distance may be tuned after looking at the window.
 - [ ] Test in `test_launch.py`, beside the existing tests of the window and of RViz: the window
   command carries `--gui-config`, the file holds the camera pose and is removed at shutdown.
 
-**Colours [call]:** walls white (ambient and diffuse `0.9 0.9 0.9 1`), floor unchanged, mouse body
+**Colours [call]:** walls with white sides (ambient and diffuse `0.9 0.9 0.9 1`) up to 0.9 of their
+height and a red top (`0.9 0.1 0.1 1`), visuals only; floor unchanged, mouse body
 blue (`0.1 0.4 0.9 1`), wheels orange (`1 0.5 0 1`). The mouse must have these colours in both
 windows: in the URDF a `<material><color rgba>` per visual (RViz), and for Gazebo whatever it needs
 so that `gz sdf -p` of the expanded URDF shows the colours.

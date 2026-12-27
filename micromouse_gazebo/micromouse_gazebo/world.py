@@ -51,17 +51,30 @@ WORLD = """<?xml version="1.0"?>
 """
 
 
-# The black floor makes white walls easy to see.
-WALL_MATERIAL = ('<material><ambient>0.9 0.9 0.9 1</ambient>'
-                 '<diffuse>0.9 0.9 0.9 1</diffuse></material>')
+def _material(colour):
+    return f'<material><ambient>{colour}</ambient><diffuse>{colour}</diffuse></material>'
+
+
+# White sides and a red top, which the black floor makes easy to see.
+WHITE = _material('0.9 0.9 0.9 1')
+RED = _material('0.9 0.1 0.1 1')
+# The part of a wall's height that is red.
+TOP = 0.1
+
+
+def _shape(x, y, size_x, size_y, low, high):
+    """Return the pose and geometry of a box that stands from height low to high."""
+    return (f'<pose>{x} {y} {(low + high) / 2} 0 0 0</pose>'
+            f'<geometry><box><size>{size_x} {size_y} {high - low}</size></box></geometry>')
 
 
 def _box(number, x, y, size_x, size_y, height):
-    """Return the collision (what the lidar sees) and the visual of one wall."""
-    shape = (f'<pose>{x} {y} {height / 2} 0 0 0</pose>'
-             f'<geometry><box><size>{size_x} {size_y} {height}</size></box></geometry>')
-    return (f'<collision name="c{number}">{shape}</collision>'
-            f'<visual name="v{number}">{shape}{WALL_MATERIAL}</visual>')
+    """Return the collision (what the lidar sees) and the two visuals of one wall."""
+    footprint = (x, y, size_x, size_y)
+    edge = height * (1 - TOP)
+    return (f'<collision name="c{number}">{_shape(*footprint, 0, height)}</collision>'
+            f'<visual name="v{number}">{_shape(*footprint, 0, edge)}{WHITE}</visual>'
+            f'<visual name="t{number}">{_shape(*footprint, edge, height)}{RED}</visual>')
 
 
 def build_world(maze: Maze, robot: dict) -> str:

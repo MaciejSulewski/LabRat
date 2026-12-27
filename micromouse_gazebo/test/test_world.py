@@ -30,7 +30,8 @@ def test_one_collision_for_every_wall_and_all_in_one_link(cell_size):
     maze = load_maze('tiny')
     [link] = maze_links(world(maze, cell_size))
     assert len(link.findall('collision')) == len(maze.walls())
-    assert len(link.findall('visual')) == len(maze.walls())
+    # The white sides and the red top.
+    assert len(link.findall('visual')) == 2 * len(maze.walls())
 
 
 @pytest.mark.parametrize('cell_size', [0.18, 0.09])
@@ -104,15 +105,28 @@ ROBOT_FILES = pytest.mark.parametrize(
 WHITE = [0.9, 0.9, 0.9, 1]
 BLUE = [0.1, 0.4, 0.9, 1]
 ORANGE = [1, 0.5, 0, 1]
+RED = [0.9, 0.1, 0.1, 1]
 
 
-def test_every_wall_is_white():
+def test_every_wall_is_white_with_a_red_top():
     maze = load_maze('tiny')
-    visuals = maze_links(world(maze, 0.18))[0].findall('visual')
-    assert len(visuals) == len(maze.walls())
-    for visual in visuals:
-        for part in ('ambient', 'diffuse'):
-            assert numbers(visual, f'material/{part}') == WHITE
+    [link] = maze_links(world(maze, 0.18))
+    height = ROBOT['wall_height']
+    collisions, visuals = link.findall('collision'), link.findall('visual')
+    assert len(visuals) == 2 * len(collisions) == 2 * len(maze.walls())
+    for wall, sides, top in zip(collisions, visuals[::2], visuals[1::2]):
+        # What the lidar sees stays one box of the whole height.
+        x, y = numbers(wall, 'pose')[:2]
+        size_x, size_y, size_z = numbers(wall, 'geometry/box/size')
+        assert size_z == pytest.approx(height)
+        # The two visuals share its footprint and lie one on the other, without overlap.
+        for visual, colour, low, high in ((sides, WHITE, 0, 0.9), (top, RED, 0.9, 1)):
+            assert numbers(visual, 'pose') == pytest.approx(
+                [x, y, (low + high) / 2 * height, 0, 0, 0])
+            assert numbers(visual, 'geometry/box/size') == pytest.approx(
+                [size_x, size_y, (high - low) * height])
+            for part in ('ambient', 'diffuse'):
+                assert numbers(visual, f'material/{part}') == colour
 
 
 @ROBOT_FILES
